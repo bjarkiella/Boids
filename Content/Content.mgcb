@@ -169,6 +169,96 @@
 /processorParam:TextureFormat=Color
 /build:sky.png
 
+#begin Sound/Ambient/park_ambience_birds.wav
+/importer:WavImporter
+/processor:SoundEffectProcessor
+/processorParam:Quality=Best
+/build:Sound/Ambient/park_ambience_birds.wav
+
+#begin Sound/Boid/SmallCreature2_09.wav
+/importer:WavImporter
+/processor:SoundEffectProcessor
+/processorParam:Quality=Best
+/build:Sound/Boid/SmallCreature2_09.wav
+
+#begin Sound/Boid/SmallCreature2_10.wav
+/importer:WavImporter
+/processor:SoundEffectProcessor
+/processorParam:Quality=Best
+/build:Sound/Boid/SmallCreature2_10.wav
+
+#begin Sound/Menu/interface2.wav
+/importer:WavImporter
+/processor:SoundEffectProcessor
+/processorParam:Quality=Best
+/build:Sound/Menu/interface2.wav
+
+#begin Sound/Menu/interface3.wav
+/importer:WavImporter
+/processor:SoundEffectProcessor
+/processorParam:Quality=Best
+/build:Sound/Menu/interface3.wav
+
+#begin Sound/Player/crunch.1.ogg
+/importer:OggImporter
+/processor:SongProcessor
+/processorParam:Quality=Best
+/build:Sound/Player/crunch.1.ogg
+
+#begin Sound/Player/crunch.2.ogg
+/importer:OggImporter
+/processor:SongProcessor
+/processorParam:Quality=Best
+/build:Sound/Player/crunch.2.ogg
+
+#begin Sound/Player/crunch.3.ogg
+/importer:OggImporter
+/processor:SongProcessor
+/processorParam:Quality=Best
+/build:Sound/Player/crunch.3.ogg
+
+#begin Sound/Player/crunch.4.ogg
+/importer:OggImporter
+/processor:SongProcessor
+/processorParam:Quality=Best
+/build:Sound/Player/crunch.4.ogg
+
+#begin Sound/Player/crunch.5.ogg
+/importer:OggImporter
+/processor:SongProcessor
+/processorParam:Quality=Best
+/build:Sound/Player/crunch.5.ogg
+
+#begin Sound/Player/crunch.6.ogg
+/importer:OggImporter
+/processor:SongProcessor
+/processorParam:Quality=Best
+/build:Sound/Player/crunch.6.ogg
+
+#begin Sound/Player/crunch.7.ogg
+/importer:OggImporter
+/processor:SongProcessor
+/processorParam:Quality=Best
+/build:Sound/Player/crunch.7.ogg
+
+#begin Sound/Player/swing.wav
+/importer:WavImporter
+/processor:SoundEffectProcessor
+/processorParam:Quality=Best
+/build:Sound/Player/swing.wav
+
+#begin Sound/Player/swing2.wav
+/importer:WavImporter
+/processor:SoundEffectProcessor
+/processorParam:Quality=Best
+/build:Sound/Player/swing2.wav
+
+#begin Sound/Player/swing3.wav
+/importer:WavImporter
+/processor:SoundEffectProcessor
+/processorParam:Quality=Best
+/build:Sound/Player/swing3.wav
+
 #begin Textures&trees.png
 /importer:TextureImporter
 /processor:TextureProcessor

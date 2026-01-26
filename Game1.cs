@@ -11,6 +11,7 @@ using Boids.Boids;
 using Boids.Player;
 using Boids.ui;
 using Boids.Background;
+using Boids.Sound;
 
 namespace Boids
 {
@@ -41,6 +42,7 @@ namespace Boids
 
         public static float BoidVisionRadius {get; private set;}
         // PlayerCamera _playerCamera;
+        private SoundManager _soundManager;
         private SimUI _simUI;
         private StartupUI _startupUI;
         private OptionsUI _optionsUI;
@@ -58,6 +60,7 @@ namespace Boids
             IsMouseVisible = true;
             Window.AllowUserResizing = true;
             Window.ClientSizeChanged += OnResize;
+            _soundManager = new SoundManager();
         }
         private void OnResize(object sender, EventArgs e)
         {
@@ -190,6 +193,9 @@ namespace Boids
                 new Rectangle(x:589,y:165,width:4,height:13)];
             _alertAnimation = new(particleSheet, _alertParticles, 0.1f,true);
 
+            // Loading sounds 
+            _soundManager.LoadContent(Content);
+
             // Some variable exposure, used for player detection
             BoidVisionRadius = BoidConstants.CalculateBoidVisionRadius(_boidAnimation);
 
@@ -284,6 +290,7 @@ namespace Boids
         }
         private void SetupStartup()
         {
+            _soundManager.StopAmbient();
             Gum.Root.Children.Clear();
             if (_startupUI == null)
             {
@@ -339,6 +346,7 @@ namespace Boids
 
             _boidCountUI.BuildBoidCountUI();
             _boidCountUI.ShowUI();
+            _soundManager.StartAmbient();
         }
         private void SetupPlayerMode()
         {
@@ -365,7 +373,7 @@ namespace Boids
             _timerUI.ShowUI();
             _boidCountUI.BuildBoidCountUI();
             _boidCountUI.ShowUI();
-
+            _soundManager.StartAmbient();
         }
         private void SetupOptions()
         {
