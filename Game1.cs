@@ -24,21 +24,10 @@ namespace Boids
         KeyboardState _prevKeyboardState;
         BoidManager _boidManager;
         PlayerEntity _player;
-        Animation _playerAnimation;
-        Animation _boidAnimation;
-        ParallaxManager _smallCloudPLManager;
-        ParallaxManager _largeCloudPLManager;
 
-        Animation _sprintAnimation;
-        Animation _bloodAnimation;
-        Animation _alertAnimation;
-
-        BackgroundResources _backgroundResources;
+        BackgroundManager _backgroundManager;
         BoidResources _boidResources;
         PlayerResources _playerResources;
-
-        List<(Rectangle frame, Vector2 position)> _staticTrees = [];
-        readonly float _treeScale = 4.0f;
 
         public static float BoidVisionRadius {get; private set;}
         // PlayerCamera _playerCamera;
@@ -110,123 +99,18 @@ namespace Boids
         {
             _spriteBatch = new SpriteBatch(GraphicsDevice);
 
-            // Static background - Sky
-            Texture2D skyBackground = Content.Load<Texture2D>("sky");
-            Texture2D treeBackground = Content.Load<Texture2D>("Tlayer2");
-            Texture2D treeDarkBackground = Content.Load<Texture2D>("Tlayer3");
+            // Background
+            _backgroundManager = new BackgroundManager(BackgroundResources.Load(Content));
 
-            // Static background - Trees
-            int frameCount= 5;
-            int frameWidth= 28;
-            int frameHeight= 64;
-            int startX= 21;   
-            int startY= 0;
-            int spacingX= 3;  
-            int spacingY= 0;  
-            Texture2D treeSheet = Content.Load<Texture2D>("Textures&trees");
-            List<Rectangle> treeFrames = BackgroundUtils.LoadSprites(frameCount,frameWidth,frameHeight,startX,startY,spacingX,spacingY);
+            // Resources (textures, frames and animations loaded by each domain)
+            _boidResources = BoidResources.Load(Content);
+            _playerResources = PlayerResources.Load(Content);
 
-            // Moving background
-            Texture2D largeCloudSheet = Content.Load<Texture2D>("clouds_big");
-            Texture2D smallCloudSheet = Content.Load<Texture2D>("clouds_small");
-
-            // Moving background - Large Clouds 
-            int[] cloudWidth = [36,40];
-            int[] cloudHeight =[24,24];
-            int[] cloudOffX = [15,45];
-            int[] cloudOffY = [6,11];
-            List<Rectangle> _largeClouds = BackgroundUtils.LoadCloudFrames(cloudWidth,cloudHeight,cloudOffX,cloudOffY); 
-
-            // Moving background - Small Clouds 
-            cloudWidth = [16,20,20];
-            cloudHeight =[10,16,16];
-            cloudOffX = [0,16,11];
-            cloudOffY = [0,0,6];
-            List<Rectangle> _smallClouds = BackgroundUtils.LoadCloudFrames(cloudWidth,cloudHeight,cloudOffX,cloudOffY); 
-
-            // Animation
-            Texture2D birdiesSheet = Content.Load<Texture2D>("Birdies");
-
-            // Animation - Player
-            frameCount = 5;
-            frameWidth = 28;
-            frameHeight = 25;
-            int startColumn = 1;
-            int startRow = 3;
-            List<Rectangle> playerFrames = Animation.LoadAnimation(frameCount,frameWidth,frameHeight,startColumn * frameWidth, startRow * frameHeight);
-            _playerAnimation = new(birdiesSheet, playerFrames, 0.1f, true);
-
-            // Animation - Boids 
-            frameCount = 5;
-            frameWidth = 15;
-            frameHeight = 21;
-            startColumn = 12;
-            startRow = 0;
-            List<Rectangle> boidFrames = Animation.LoadAnimation(frameCount,frameWidth,frameHeight,startColumn * frameWidth, startRow * frameHeight);
-            _boidAnimation = new(birdiesSheet, boidFrames, 0.1f, true);
-
-            // Particles 
-            Texture2D particleSheet = Content.Load<Texture2D>("effects");
-
-            // Particles - Blood
-            List<Rectangle> _bloodParticles = [
-                new Rectangle(x:107,y:175,width:10,height:6),
-                new Rectangle(x:135,y:173,width:18,height:8),
-                new Rectangle(x:164,y:169,width:11,height:15),
-                new Rectangle(x:178,y:170,width:10,height:16)];
-            _bloodAnimation = new(particleSheet, _bloodParticles, 0.1f, true);
-
-            // Particles - Sprint
-            List<Rectangle> _sprintParticles = [
-                new Rectangle(x:131,y:130,width:26,height:28),
-                new Rectangle(x:164,y:130,width:26,height:28),
-                new Rectangle(x:196,y:130,width:26,height:28),
-                new Rectangle(x:226,y:130,width:26,height:28),
-                new Rectangle(x:258,y:130,width:26,height:28),
-                new Rectangle(x:291,y:130,width:26,height:28),
-                new Rectangle(x:323,y:130,width:26,height:28)];
-            _sprintAnimation = new(particleSheet, _sprintParticles, 0.1f, true);
-
-            // Particles - Alert 
-            List<Rectangle> _alertParticles = [
-                new Rectangle(x:525,y:164,width:4,height:13),
-                new Rectangle(x:589,y:165,width:4,height:13)];
-            _alertAnimation = new(particleSheet, _alertParticles, 0.1f,true);
-
-            // Loading sounds 
+            // Loading sounds
             _soundManager.LoadContent(Content);
 
             // Some variable exposure, used for player detection
-            BoidVisionRadius = BoidConstants.CalculateBoidVisionRadius(_boidAnimation);
-
-            // Resources 
-            _boidResources = new()
-            {
-                BoidAnimation = _boidAnimation,
-                AlertParticleAnimation = _alertAnimation, 
-                BloodParticleAnimation = _bloodAnimation 
-            };
-            _playerResources = new () 
-            {
-                PlayerAnimation = _playerAnimation,
-                SprintParticleAnimation = _sprintAnimation
-            };
-            _backgroundResources = new()
-            {
-                Sky = skyBackground,
-                TreeSheet = treeSheet,
-                TreeFrames = treeFrames,
-                TreeBackground = treeBackground,
-                TreeDarkBackground = treeDarkBackground,
-                LargeCloudSheet = largeCloudSheet,
-                SmallCloudSheet = smallCloudSheet,
-                LargeCloudFrames = _largeClouds,
-                SmallCloudFrames = _smallClouds
-            };
-
-            // Managers
-            _largeCloudPLManager = new ParallaxManager(_backgroundResources.LargeCloudSheet, _backgroundResources.LargeCloudFrames);
-            _smallCloudPLManager = new ParallaxManager(_backgroundResources.SmallCloudSheet, _backgroundResources.SmallCloudFrames);
+            BoidVisionRadius = BoidConstants.CalculateBoidVisionRadius(_boidResources.BoidAnimation);
         }
 
         protected override void Update(GameTime gameTime)
@@ -252,8 +136,7 @@ namespace Boids
                     Gum.Update(gameTime);
                     break;
                 case GameMode.Simulation:
-                    _largeCloudPLManager.Update();
-                    _smallCloudPLManager.Update();
+                    _backgroundManager.Update();
                     _boidManager.Update();
                     if (_boidManager.ListOfBoids != null)
                     {
@@ -263,12 +146,10 @@ namespace Boids
                     Gum.Update(gameTime);
                     break;
                 case GameMode.Player:
-                    _largeCloudPLManager.Update();
-                    _smallCloudPLManager.Update();
+                    _backgroundManager.Update();
 
-                    List<Rectangle> cloudBounds = _largeCloudPLManager.GetEntityBounds();
-                    cloudBounds.AddRange(_smallCloudPLManager.GetEntityBounds());
-                    List<Rectangle> treeBounds = BackgroundUtils.GetTreeBounds(_staticTrees,_treeScale);
+                    List<Rectangle> cloudBounds = _backgroundManager.GetCloudBounds();
+                    List<Rectangle> treeBounds = _backgroundManager.GetTreeBounds();
                     _player.Update(current, _prevKeyboardState,cloudBounds,treeBounds);
                     _boidManager.Update(_player.Position, _player.EatRadius ,_player.EatBoid,_player.OpacityFactor);
                     
@@ -322,8 +203,7 @@ namespace Boids
         }
         private void SetupSimulation()
         {
-            // Background trees initialized (Placed here due to re-size availability)
-            _staticTrees = BackgroundUtils.SpritePosition(BackgroundConstants.treeCount,_backgroundResources.TreeFrames,_treeScale);
+            _backgroundManager.InitializeStaticTrees();
 
             // Textures and boids created
             _boidManager = new BoidManager(_boidResources);
@@ -356,8 +236,7 @@ namespace Boids
             // Constants modified
             Constants.PHeight = 0;
 
-            // Background trees initialized (Placed here due to re-size availability)
-            _staticTrees = BackgroundUtils.SpritePosition(BackgroundConstants.treeCount,_backgroundResources.TreeFrames,_treeScale);
+            _backgroundManager.InitializeStaticTrees();
 
             // Textures, boids and player initialized
             _player = new PlayerEntity(_playerResources, new Vector2(Constants.ActiveWidth / 2, Constants.ActiveHeight / 2), new Vector2(0, 0),PlayerConstants.eatRadiusFactor);
@@ -392,66 +271,14 @@ namespace Boids
                 SetupStartup();
             };
         }
-        private void DrawBackground(SpriteBatch sb, Rectangle aspectBg, List<Rectangle> tiles, List<Rectangle> darkTiles)
-        {
-
-            sb.Begin(
-                    SpriteSortMode.Deferred,
-                    BlendState.AlphaBlend,
-                    SamplerState.PointClamp,  
-                    depthStencilState: null,
-                    rasterizerState: null
-                    );
-            sb.Draw(_backgroundResources.Sky,aspectBg,Color.White);
-            foreach (Rectangle tile in tiles)
-            {
-                sb.Draw(_backgroundResources.TreeBackground, tile, Color.White);
-            }
-            foreach (Rectangle tile in darkTiles)
-            {
-                sb.Draw(_backgroundResources.TreeDarkBackground, tile, Color.White);
-            }
-            foreach(var (frame,pos) in _staticTrees)
-            {
-                sb.Draw(_backgroundResources.TreeSheet,pos,frame,Color.White,0f,Vector2.Zero,_treeScale,SpriteEffects.None,0f);
-            }
-            _largeCloudPLManager.Draw(sb);
-            _smallCloudPLManager.Draw(sb);
-            sb.End();
-        }
         protected override void Draw(GameTime gameTime)
         {
             GraphicsDevice.Clear(Color.CornflowerBlue);
 
-            // Background setup here to align with window re-size
-            Rectangle aspectBackground = BackgroundUtils.AspectBackground(_backgroundResources.Sky);
-            float widthScale = 2f;
-            float heightScale = 2f;
-            List<Rectangle> tileTrees = BackgroundUtils.TileBackground(
-                    _backgroundResources.TreeBackground,
-                    widthScale: widthScale,    
-                    heightScale: heightScale,
-                    tileX: true,       // tile horizontally
-                    tileY: false,      // don't tile vertically (since it's at the bottom)
-                    xPos: 0,         // start at left edge
-                    yPos: Constants.SHeight - _backgroundResources.TreeBackground.Height*heightScale
-                    );
-            widthScale = 1.5f;
-            heightScale = 1.5f;
-            List<Rectangle> tileDarkTrees = BackgroundUtils.TileBackground(
-                    _backgroundResources.TreeDarkBackground,
-                    widthScale: widthScale,    
-                    heightScale: heightScale,
-                    tileX: true,       // tile horizontally
-                    tileY: false,      // don't tile vertically (since it's at the bottom)
-                    xPos: 0,         // start at left edge
-                    yPos: Constants.SHeight - _backgroundResources.TreeDarkBackground.Height*heightScale
-                    );
-
             switch (_gamemode)
             {
                 case GameMode.Simulation:
-                    DrawBackground(_spriteBatch,aspectBackground,tileTrees,tileDarkTrees);
+                    _backgroundManager.Draw(_spriteBatch);
                     _spriteBatch.Begin(
                             SpriteSortMode.Deferred,
                             BlendState.AlphaBlend,
@@ -463,7 +290,7 @@ namespace Boids
                     _spriteBatch.End();
                     break;
                 case GameMode.Player:
-                    DrawBackground(_spriteBatch,aspectBackground,tileTrees,tileDarkTrees);
+                    _backgroundManager.Draw(_spriteBatch);
                     _spriteBatch.Begin(
                             SpriteSortMode.Deferred,
                             BlendState.AlphaBlend,
