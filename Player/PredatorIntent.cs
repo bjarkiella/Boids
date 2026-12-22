@@ -36,7 +36,7 @@ namespace Boids.Player
             return new PredatorIntent(
                     move,
                     SprintPressed: Pressed(Keys.LeftShift),
-                    EatPressed: HeldBothFrames(Keys.Space),
+                    EatPressed: Pressed(Keys.Space),
                     ToggleDebugPressed: HeldBothFrames(Keys.RightShift));
         }
     }
