@@ -195,11 +195,10 @@ namespace Boids.Boids
 
         }
 
-        internal bool InVisionRange(Vector2 pos,float opacityFactor) {
-            float effVisionFactor = BoidVisionRadius() * opacityFactor;
+        internal bool InVisionRange(Vector2 pos) {
             float distaSq = Vector2.DistanceSquared(Position,pos);
-            float visionSq = effVisionFactor * effVisionFactor;
-            return distaSq <= visionSq;
+            float vision = BoidVisionRadius();
+            return distaSq <= vision * vision;
         }
 
         internal void Draw(SpriteBatch sb)

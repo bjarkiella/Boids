@@ -151,7 +151,8 @@ namespace Boids
                     List<Rectangle> cloudBounds = _backgroundManager.GetCloudBounds();
                     List<Rectangle> treeBounds = _backgroundManager.GetTreeBounds();
                     _player.Update(PlayerInput.From(current, _prevKeyboardState),cloudBounds,treeBounds);
-                    _boidManager.Update(_player.Position, _player.EatRadius ,_player.EatBoid,_player.OpacityFactor);
+                    PredatorSnapshot predator = new(_player.Position, _player.EatRadius, _player.EatBoid, _player.OpacityFactor);
+                    _boidManager.Update(predator);
                     
                     if (_boidManager.ListOfBoids != null)
                     {
