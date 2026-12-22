@@ -13,8 +13,6 @@ namespace Boids.Player
     {
         private float _sprintTimeLeft = 0f;
         private float _sprintCoolDown = 0f;
-        private bool _inCloud = false;
-        private bool _inTrees = false;
 
         public FlightMode Mode { get; private set; } = FlightMode.Cruise;
         public float Opacity { get; private set; } = 1.0f;
@@ -29,35 +27,33 @@ namespace Boids.Player
             MoveKeys allowed = BlockAtWalls(intent.Move, BC.ClosestEdge(body.Position, radius, radius*2, PlayerConstants.wallProx));
             Vector2 move = Direction(allowed);
 
-            _inCloud = terrain.InCloud;
-            _inTrees = terrain.InTrees;
-            UpdateOpacity();
+            UpdateOpacity(terrain);
 
             if (intent.SprintPressed && move != Vector2.Zero)
-                TryStartSprint();
+                TryStartSprint(terrain);
 
             bool sprintTick = Mode == FlightMode.Sprint;
-            TickMode();
-            Integrate(body, radius, move);
+            TickMode(terrain);
+            Integrate(body, radius, move, terrain);
 
             return new FlightStep(allowed, sprintTick);
         }
 
-        private void TryStartSprint()
+        private void TryStartSprint(TerrainContact terrain)
         {
-            if (Mode != FlightMode.Cruise || _sprintCoolDown > 0f || _inTrees) return;
+            if (Mode != FlightMode.Cruise || _sprintCoolDown > 0f || terrain.InTrees) return;
 
             Mode = FlightMode.Sprint;
             _sprintTimeLeft = PlayerConstants.sprintTime;
         }
 
-        private void TickMode()
+        private void TickMode(TerrainContact terrain)
         {
             switch (Mode)
             {
                 case FlightMode.Sprint:
                     _sprintTimeLeft -= Time.Delta;
-                    if (_inTrees || _sprintTimeLeft <= 0f)
+                    if (terrain.InTrees || _sprintTimeLeft <= 0f)
                         EndSprint();
                     break;
                 case FlightMode.Cruise:
@@ -72,7 +68,7 @@ namespace Boids.Player
             _sprintCoolDown = PlayerConstants.sprintCoolDown;
         }
 
-        private void Integrate(BaseEntity body, float radius, Vector2 move)
+        private void Integrate(BaseEntity body, float radius, Vector2 move, TerrainContact terrain)
         {
             if (move != Vector2.Zero)
             {
@@ -86,17 +82,17 @@ namespace Boids.Player
             body.Position += body.Velocity * Time.Delta;
 
             body.Position = BC.PosCheck(body.Position, radius);
-            if (_inTrees && move != Vector2.Zero)
+            if (terrain.InTrees && move != Vector2.Zero)
                 body.ApplyDrag(PlayerConstants.treeDrag);
         }
 
-        private void UpdateOpacity()
+        private void UpdateOpacity(TerrainContact terrain)
         {
             // Smoothly transition opacity
             float targetOpacity = 1.0f;
-            if (_inTrees)
+            if (terrain.InTrees)
                 targetOpacity = 0.7f;
-            else if (_inCloud)
+            else if (terrain.InCloud)
                 targetOpacity = 0.4f;
             float transitionSpeed = PlayerConstants.cloudTransSpeed;
 
