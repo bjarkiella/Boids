@@ -11,9 +11,10 @@ namespace Boids.Boids
             float distanceSq = Vector2.DistanceSquared(boidPosition, predator.Position);
             float sight = boidSight * predator.Visibility;
 
-            if (distanceSq > sight * sight) return BoidReaction.Unaware;
+            // Eating is checked first: a boid within reach is caught even if it never saw the predator.
             if (predator.WantsToEat && distanceSq <= predator.EatReach * predator.EatReach) return BoidReaction.Eaten;
-            return BoidReaction.Flee;
+            if (distanceSq <= sight * sight) return BoidReaction.Flee;
+            return BoidReaction.Unaware;
         }
     }
 }
