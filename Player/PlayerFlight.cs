@@ -29,9 +29,7 @@ namespace Boids.Player
             MoveKeys allowed = BlockAtWalls(intent.Move, BC.ClosestEdge(body.Position, radius, radius*2, PlayerConstants.wallProx));
             Vector2 move = Direction(allowed);
 
-            // Opacity is updated once per terrain kind; the first pass still sees last frame's trees
             _inCloud = terrain.InCloud;
-            UpdateOpacity();
             _inTrees = terrain.InTrees;
             UpdateOpacity();
 
