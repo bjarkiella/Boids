@@ -1,44 +1,34 @@
-# Agent Instructions for Boids Project
+# Boids
 
-## Build/Run/Test Commands
-- **Build**: `dotnet build`
-- **Run**: `dotnet run`
-- **Clean**: `dotnet clean`
-- **No tests configured** - project has no test suite
+Flocking simulation and predator game. .NET 8, MonoGame 3.8 (DesktopGL), Gum for UI.
 
-## Technology Stack
-- **Framework**: .NET 8.0 / MonoGame 3.8 (DesktopGL)
-- **Language**: C# with modern features (primary constructors, expression bodies)
+## Commands
+- Build: `dotnet build`
+- Run: `dotnet run`
+- Test: `dotnet test` (xUnit, `Boids.Tests/`)
 
-## Code Style & Conventions
-- **Namespaces**: Mirror folder structure (e.g., `Boids.Boids`, `Boids.Shared`, `Boids.Player`)
-- **Naming**: PascalCase for public/internal members, _camelCase for private fields
-- **Access modifiers**: Prefer `internal` for classes/methods, use private fields with underscore prefix
-- **Types**: Use expression-bodied members for simple getters, properties over public fields
-- **Primary constructors**: Use for entity classes (see `BoidEntity`, `PlayerEntity`)
-- **Error handling**: Throw descriptive exceptions with messages (see `SteerFromEdge` validation)
-- **Constants**: Static classes for grouped constants (e.g., `BoidConstants`, `PlayerConstants`)
-- **Imports**: MonoGame types first, then internal namespaces in logical order
-- **Comments**: Minimal - only for non-obvious logic or commented-out code under consideration
+`Boids.csproj` sits at the repo root and compiles every `**/*.cs` below it. A new project under the root needs a `<Compile Remove="<Folder>/**" />` entry in `Boids.csproj`, like `Boids.Tests` has. Classes are `internal`; tests reach them through `InternalsVisibleTo`.
 
-## Architecture Patterns
-- Entity inheritance from `BaseEntity` (composition for shared behavior)
-- Static utilities in `Utils` class for math/random operations
-- Manager pattern for collections (`BoidManager`)
+## Code style
+- **Namespaces** mirror the folder structure (`Boids.Boids`, `Boids.Shared`, `Boids.Player`).
+- **Naming**: PascalCase for public/internal members, `_camelCase` for private fields.
+- **Access**: prefer `internal` for classes and methods.
+- **Types**: expression-bodied members for simple getters; properties over public fields.
+- **Primary constructors** for entity classes (see `BoidEntity`, `PlayerEntity`).
+- **Errors**: throw descriptive exceptions with messages (see `SteerFromEdge`).
+- **Constants** live in static classes per domain (`BoidConstants`, `PlayerConstants`).
+- **Imports**: MonoGame types first, then internal namespaces in logical order.
+- **Comments**: minimal; only for non-obvious logic, or commented-out code under consideration.
 
-## Additional notes
-- This repo contains a folder called .agent/ This folder contains further information from the user.
-- Only read the two latest summaries when requested
-- When I write summaries, I try to keep it short
+## Architecture
+- Entities inherit from `BaseEntity` for shared kinematics.
+- Static helpers sit in `Utils` (math, random).
+- Managers own collections (`BoidManager`).
 
-## Additional Instructions
-
-**Folder structure:**
-```
-.agent/
-├── Resources/   # Documentation, reference materials, diagrams
-├── Screenshot/  # Visual artifacts for debugging or requirements
-└── Tasks/       # Work-in-progress notes for multi-session efforts
-```
-
-**Git policy:** The user handles all git operations (commits, pushes, branching, merging) manually. The agent should NEVER run git commit, git push, git merge, git rebase, or any other git write commands. Read-only git commands (git status, git diff, git log) are allowed.
+## `.agent/`
+Local, gitignored notes from the user:
+- `Resources/`: docs, reference material, diagrams
+- `Screenshot/`: visual artifacts for debugging or requirements
+- `Tasks/`: work-in-progress notes for multi-session efforts
+- `Learning/`: architecture lessons and task drafts
+- `obsolete/`: parked material; read only when asked
