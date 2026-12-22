@@ -31,13 +31,12 @@ namespace Boids.Player
             if (current.IsKeyDown(Keys.Left)) move |= MoveKeys.Left;
 
             bool Pressed(Keys key) => current.IsKeyDown(key) && !previous.IsKeyDown(key);
-            bool HeldBothFrames(Keys key) => current.IsKeyDown(key) && previous.IsKeyDown(key);
 
             return new PredatorIntent(
                     move,
                     SprintPressed: Pressed(Keys.LeftShift),
                     EatPressed: Pressed(Keys.Space),
-                    ToggleDebugPressed: HeldBothFrames(Keys.RightShift));
+                    ToggleDebugPressed: Pressed(Keys.RightShift));
         }
     }
 }
