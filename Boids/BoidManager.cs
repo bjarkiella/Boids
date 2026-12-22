@@ -39,7 +39,6 @@ namespace Boids.Boids
         
         public void Update(PredatorSnapshot? predator = null)
         {
-            float visibility = predator?.Visibility ?? 1.0f;
             List<BoidEntity> eatenBoid = [];
 
             foreach (BoidEntity b in _boids)
@@ -76,7 +75,7 @@ namespace Boids.Boids
                     // Some pre-checks
                     if (other == b) continue;
                     if (eatenBoid.Contains(other)) continue;
-                    if (!b.InVisionRange(other.Position,visibility)) continue;
+                    if (!b.InVisionRange(other.Position)) continue;
                     BoidFlocking.GatherNeighbours(ref align, ref center, ref sep, b, other);
                     neighbours++;
                 }
