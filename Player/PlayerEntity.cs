@@ -21,7 +21,7 @@ namespace Boids.Player
         private float _sprintParticleTimer = 0.05f;
         private readonly Animation _animation = resources.PlayerAnimation;
         private enum DirFace {Right,Left}
-        private DirFace currentFace = DirFace.Right;
+        private DirFace _currentFace = DirFace.Right;
 
         private bool _showDebugCircle = false;
 
@@ -38,10 +38,10 @@ namespace Boids.Player
 
         internal void SteerTowards(Vector2 desiredDir, float maxTurnRate) => RotateTowardsDir(desiredDir,maxTurnRate); 
 
-        public void Update(PredatorIntent intent, List<Rectangle> hideEntity, List<Rectangle> slowDownEntity)
+        internal void Update(PredatorIntent intent, List<Rectangle> cloudBounds, List<Rectangle> treeBounds)
         {
             _animation.Update();
-            TerrainContact terrain = TerrainContact.From(PlayerBox, hideEntity, slowDownEntity);
+            TerrainContact terrain = TerrainContact.From(PlayerBox, cloudBounds, treeBounds);
 
             // Sprint particles trail from where the player was before this frame's movement
             Vector2 startPosition = Position;
@@ -50,30 +50,27 @@ namespace Boids.Player
 
             // Left wins when both are held
             if (step.Move.HasFlag(MoveKeys.Right))
-                currentFace = DirFace.Right;
+                _currentFace = DirFace.Right;
             if (step.Move.HasFlag(MoveKeys.Left))
-                currentFace = DirFace.Left;
+                _currentFace = DirFace.Left;
 
             if (intent.ToggleDebugPressed)
                 _showDebugCircle = !_showDebugCircle;
             EatBoid = intent.EatPressed;
 
-            if (step.SprintTick)
+            if (step.SprintedThisFrame)
                 EmitSprintParticles(startPosition, startVelocity);
             _sprintParticles.Update();
         }
 
-        private void EmitSprintParticles(Vector2 from, Vector2 heading)
+        private void EmitSprintParticles(Vector2 startPosition, Vector2 startVelocity)
         {
             _sprintParticleTimer -= Dt;
             if (_sprintParticleTimer > 0f) return;
 
-            // Calculate spawn position (behind player)
-            Vector2 spawnPos = from - Vector2.Normalize(heading) * 10f;
-
-            // Spawn with slight random variation
+            Vector2 spawnPos = startPosition - Vector2.Normalize(startVelocity) * 10f;
             Vector2 particleVel = new (Utils.RandomFloatRange(-20f, 20f), Utils.RandomFloatRange(-20f, 20f));
-            float rotation = MathF.Atan2(heading.Y, heading.X) - MathF.PI/2f;
+            float rotation = MathF.Atan2(startVelocity.Y, startVelocity.X) - MathF.PI/2f;
 
             _sprintParticles.SpawnParticles(spawnPos, particleVel, lifetime: 0.5f, false, rotation);
             _sprintParticleTimer = 0.08f;
@@ -87,9 +84,9 @@ namespace Boids.Player
             Vector2 origin = new (_animation.FrameWidth/2f, _animation.FrameHeight/2f);
             if (_showDebugCircle)
                 sb.DrawCircle(Position,Game1.BoidVisionRadius * opacity, 32, Color.Red *0.3f,2f);
-            if (currentFace == DirFace.Right)
+            if (_currentFace == DirFace.Right)
                 sb.Draw(_animation.Texture, Position,_animation.CurrentFrame, drawColor,0f,origin ,_textureScale,SpriteEffects.None, 0f);
-            else if (currentFace == DirFace.Left)
+            else if (_currentFace == DirFace.Left)
                 sb.Draw(_animation.Texture, Position,_animation.CurrentFrame, drawColor, 0f,origin ,_textureScale,SpriteEffects.FlipHorizontally, 0f);
             else {
                 throw new InvalidOperationException ("The Player direction face could not be determined");

@@ -6,8 +6,8 @@ namespace Boids.Player
 {
     internal enum FlightMode { Cruise, Sprint }
 
-    // Move: the directions left after wall blocking. SprintTick: sprint ran this frame, including the frame it ends.
-    internal readonly record struct FlightStep(MoveKeys Move, bool SprintTick);
+    // Move: the directions left after wall blocking. SprintedThisFrame includes the frame a sprint ends.
+    internal readonly record struct FlightStep(MoveKeys Move, bool SprintedThisFrame);
 
     internal class PlayerFlight
     {
@@ -21,7 +21,7 @@ namespace Boids.Player
         private float SpeedFactor => Mode == FlightMode.Sprint ? PlayerConstants.sprintSpeed : 1f;
 
         // Call once per frame, after Time.Update. Moves the body.
-        public FlightStep Step(BaseEntity body, float radius, PredatorIntent intent, TerrainContact terrain)
+        internal FlightStep Step(BaseEntity body, float radius, PredatorIntent intent, TerrainContact terrain)
         {
             // Wall blocking uses the position from before this frame's movement
             MoveKeys allowed = BlockAtWalls(intent.Move, BC.ClosestEdge(body.Position, radius, radius*2, PlayerConstants.wallProx));
@@ -32,11 +32,11 @@ namespace Boids.Player
             if (intent.SprintPressed && move != Vector2.Zero)
                 TryStartSprint(terrain);
 
-            bool sprintTick = Mode == FlightMode.Sprint;
+            bool sprinted = Mode == FlightMode.Sprint;
             TickMode(terrain);
             Integrate(body, radius, move, terrain);
 
-            return new FlightStep(allowed, sprintTick);
+            return new FlightStep(allowed, sprinted);
         }
 
         private void TryStartSprint(TerrainContact terrain)
@@ -79,27 +79,20 @@ namespace Boids.Player
             {
                 body.ApplyDrag(PlayerConstants.drag);
             }
-            body.Position += body.Velocity * Time.Delta;
-
-            body.Position = BC.PosCheck(body.Position, radius);
+            body.Position = BC.PosCheck(body.Position + body.Velocity * Time.Delta, radius);
             if (terrain.InTrees && move != Vector2.Zero)
                 body.ApplyDrag(PlayerConstants.treeDrag);
         }
 
         private void UpdateOpacity(TerrainContact terrain)
         {
-            // Smoothly transition opacity
             float targetOpacity = 1.0f;
             if (terrain.InTrees)
                 targetOpacity = 0.7f;
             else if (terrain.InCloud)
                 targetOpacity = 0.4f;
-            float transitionSpeed = PlayerConstants.cloudTransSpeed;
-
-            if (Opacity < targetOpacity)
-                Opacity = Math.Min(Opacity + transitionSpeed * Time.Delta, targetOpacity);
-            else if (Opacity > targetOpacity)
-                Opacity = Math.Max(Opacity - transitionSpeed * Time.Delta, targetOpacity);
+            float maxChange = PlayerConstants.cloudTransSpeed * Time.Delta;
+            Opacity = Math.Clamp(targetOpacity, Opacity - maxChange, Opacity + maxChange);
         }
 
         private static MoveKeys BlockAtWalls(MoveKeys keys, BC.Edge? edge) => edge switch

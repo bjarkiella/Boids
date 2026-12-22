@@ -22,7 +22,7 @@ namespace Boids.Player
 
     internal static class PlayerInput
     {
-        public static PredatorIntent From(KeyboardState current, KeyboardState previous)
+        internal static PredatorIntent From(KeyboardState current, KeyboardState previous)
         {
             MoveKeys move = MoveKeys.None;
             if (current.IsKeyDown(Keys.Up)) move |= MoveKeys.Up;
