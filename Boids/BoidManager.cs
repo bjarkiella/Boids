@@ -37,7 +37,7 @@ namespace Boids.Boids
             }
         }
         
-        public void Update(PredatorSnapshot? predator = null)
+        internal void Update(PredatorSnapshot? predator = null)
         {
             List<BoidEntity> eatenBoid = [];
 
@@ -52,7 +52,6 @@ namespace Boids.Boids
                 // Neighbour variables initilized
                 float neighbours = 0;
 
-                // Checking if player is close
                 if (predator is { } p)
                 {
                     BoidReaction reaction = Encounter.Decide(b.Position, b.BoidVisionRadius(), p);
@@ -74,7 +73,7 @@ namespace Boids.Boids
                                 b.ApplyBC();
                             b.Integrate();
                             b.Update();
-                            continue; //BOID DEAD OR ESCPAED, NEXT!
+                            continue; // A boid that flees or is eaten does no flocking this frame.
                     }
                 }
                 foreach (BoidEntity other in _boids)
