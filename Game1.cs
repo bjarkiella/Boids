@@ -150,7 +150,7 @@ namespace Boids
 
                     List<Rectangle> cloudBounds = _backgroundManager.GetCloudBounds();
                     List<Rectangle> treeBounds = _backgroundManager.GetTreeBounds();
-                    _player.Update(current, _prevKeyboardState,cloudBounds,treeBounds);
+                    _player.Update(PlayerInput.From(current, _prevKeyboardState),cloudBounds,treeBounds);
                     _boidManager.Update(_player.Position, _player.EatRadius ,_player.EatBoid,_player.OpacityFactor);
                     
                     if (_boidManager.ListOfBoids != null)

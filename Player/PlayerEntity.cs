@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using MonoGame.Extended;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using Microsoft.Xna.Framework.Input;
 using Boids.Shared;
 using Boids.Particles;
 
@@ -55,46 +54,40 @@ namespace Boids.Player
             Position += Velocity * Dt;
         }
 
-        public void Update(KeyboardState current, KeyboardState _prevKeyboardState, List<Rectangle> hideEntity, List<Rectangle> slowDownEntity)
+        public void Update(PredatorIntent intent, List<Rectangle> hideEntity, List<Rectangle> slowDownEntity)
         {
             _animation.Update();
             _edge = BC.ClosestEdge(Position, Radius,Radius*2,PlayerConstants.wallProx);
 
-            // Checking if clouds intersect player
-            if (hideEntity != null)
-            {
-                _playerInCloud = EntityIntersection(hideEntity);
-                UpdateOpacity();
-            }
+            // Opacity is updated once per terrain kind; the first pass still sees last frame's trees
+            TerrainContact terrain = TerrainContact.From(PlayerBox, hideEntity, slowDownEntity);
+            _playerInCloud = terrain.InCloud;
+            UpdateOpacity();
+            _playerInTrees = terrain.InTrees;
+            UpdateOpacity();
 
-            // Checking if player is intersecting trees
-            if (slowDownEntity != null)
-            {
-                _playerInTrees = EntityIntersection(slowDownEntity);
-                UpdateOpacity();
-            }
-
-            // Keyboard inputs for player, edge is used to stop pushing beyond edge
+            // Edge is used to stop pushing beyond edge
+            MoveKeys held = intent.Move;
             Vector2 move = Vector2.Zero;
-            if (current.IsKeyDown(Keys.Up) && _edge != BC.Edge.Top)
+            if (held.HasFlag(MoveKeys.Up) && _edge != BC.Edge.Top)
             {
                 move.Y -= 1;
             }
-            if (current.IsKeyDown(Keys.Down) && _edge != BC.Edge.Bottom)
+            if (held.HasFlag(MoveKeys.Down) && _edge != BC.Edge.Bottom)
             {
                 move.Y += 1;
             }
-            if (current.IsKeyDown(Keys.Right) && _edge != BC.Edge.Right) 
+            if (held.HasFlag(MoveKeys.Right) && _edge != BC.Edge.Right) 
             {
                 currentFace = DirFace.Right;
                 move.X += 1;
             }
-            if (current.IsKeyDown(Keys.Left) && _edge != BC.Edge.Left) 
+            if (held.HasFlag(MoveKeys.Left) && _edge != BC.Edge.Left) 
             {
                 currentFace = DirFace.Left;
                 move.X -= 1;
             }
-            if (current.IsKeyDown(Keys.LeftShift) && !_prevKeyboardState.IsKeyDown(Keys.LeftShift) &&
+            if (intent.SprintPressed &&
                     !_sprinting &&
                     _coolDown <= 0f &&
                     move.Length() > 0 &&
@@ -105,18 +98,11 @@ namespace Boids.Player
                 _sprintAcc = PlayerConstants.sprintAcc;
                 _sprintSpeed = PlayerConstants.sprintSpeed;
             }
-            if (current.IsKeyDown(Keys.RightShift) && _prevKeyboardState.IsKeyDown(Keys.RightShift)) 
+            if (intent.ToggleDebugPressed) 
             {
                _showDebugCircle = !_showDebugCircle; 
             }
-            if (current.IsKeyDown(Keys.Space) && _prevKeyboardState.IsKeyDown(Keys.Space))
-            {
-                EatBoid = true;
-            }
-            else
-            {
-                EatBoid = false;
-            }
+            EatBoid = intent.EatPressed;
 
             // Sprinting conditions 
             if (_sprinting)
@@ -184,22 +170,6 @@ namespace Boids.Player
 
             _sprintParticles.Update();
 
-        }
-
-        public bool EntityIntersection(List<Rectangle> intersectEntity)
-        {
-            bool playerTouch = false;
-            Rectangle playerBox = PlayerBox;
-
-            foreach (Rectangle intersectRect in intersectEntity)
-            {
-                if (playerBox.Intersects(intersectRect))
-                {
-                    playerTouch = true;
-                    break;
-                }
-            }
-            return playerTouch;
         }
 
         public void UpdateOpacity()
