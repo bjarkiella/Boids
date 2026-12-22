@@ -53,23 +53,30 @@ namespace Boids.Boids
                 float neighbours = 0;
 
                 // Checking if player is close
-                if (predator is { } p && b.InVisionRange(p.Position,p.Visibility)){
-                    b.Alert();
-                    b.SteerFromPlayer(p.Position);
-
-                    if (p.WantsToEat && (b.Position - p.Position).Length() <= p.EatReach)
+                if (predator is { } p)
+                {
+                    BoidReaction reaction = Encounter.Decide(b.Position, b.BoidVisionRadius(), p);
+                    switch (reaction)
                     {
-                        eatenBoid.Add(b);
-                        Vector2 deathPos = b.DeathByCake();
-                        _bloodParticles.SpawnParticles(deathPos, Vector2.Zero, lifetime: 1.0f, isGravity: true, rotation: 0f);
+                        case BoidReaction.Flee:
+                        case BoidReaction.Eaten:
+                            b.Alert();
+                            b.SteerFromPlayer(p.Position);
+
+                            if (reaction == BoidReaction.Eaten)
+                            {
+                                eatenBoid.Add(b);
+                                Vector2 deathPos = b.DeathByCake();
+                                _bloodParticles.SpawnParticles(deathPos, Vector2.Zero, lifetime: 1.0f, isGravity: true, rotation: 0f);
+                            }
+                            b.Animation?.Update();
+                            if (!b.IsFleeing)
+                                b.ApplyBC();
+                            b.Integrate();
+                            b.Update();
+                            continue; //BOID DEAD OR ESCPAED, NEXT!
                     }
-                    b.Animation?.Update();
-                    if (!b.IsFleeing)
-                        b.ApplyBC();
-                    b.Integrate();
-                    b.Update();
-                    continue; //BOID DEAD OR ESCPAED, NEXT!
-                } 
+                }
                 foreach (BoidEntity other in _boids)
                 {
                     // Some pre-checks

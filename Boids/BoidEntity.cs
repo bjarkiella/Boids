@@ -195,10 +195,9 @@ namespace Boids.Boids
 
         }
 
-        internal bool InVisionRange(Vector2 pos,float visibility = 1.0f) {
-            float effVisionFactor = BoidVisionRadius() * visibility;
+        internal bool InVisionRange(Vector2 pos) {
             float distaSq = Vector2.DistanceSquared(Position,pos);
-            float visionSq = effVisionFactor * effVisionFactor;
+            float visionSq = BoidVisionRadius() * BoidVisionRadius();
             return distaSq <= visionSq;
         }
 
