@@ -37,8 +37,9 @@ namespace Boids.Boids
             }
         }
         
-        public void Update(Vector2? eatPos= null, float? eatRadius = null, bool eatBoid=false, float opacity=1.0f)
+        public void Update(PredatorSnapshot? predator = null)
         {
+            float visibility = predator?.Visibility ?? 1.0f;
             List<BoidEntity> eatenBoid = [];
 
             foreach (BoidEntity b in _boids)
@@ -53,11 +54,11 @@ namespace Boids.Boids
                 float neighbours = 0;
 
                 // Checking if player is close
-                if (eatPos.HasValue && b.InVisionRange(eatPos.Value,opacity)){
+                if (predator is { } p && b.InVisionRange(p.Position,p.Visibility)){
                     b.Alert();
-                    b.SteerFromPlayer(eatPos.Value);
+                    b.SteerFromPlayer(p.Position);
 
-                    if (eatBoid && (b.Position - eatPos.Value).Length() <= eatRadius.Value)
+                    if (p.WantsToEat && (b.Position - p.Position).Length() <= p.EatReach)
                     {
                         eatenBoid.Add(b);
                         Vector2 deathPos = b.DeathByCake();
@@ -75,7 +76,7 @@ namespace Boids.Boids
                     // Some pre-checks
                     if (other == b) continue;
                     if (eatenBoid.Contains(other)) continue;
-                    if (!b.InVisionRange(other.Position,opacity)) continue;
+                    if (!b.InVisionRange(other.Position,visibility)) continue;
                     BoidFlocking.GatherNeighbours(ref align, ref center, ref sep, b, other);
                     neighbours++;
                 }
