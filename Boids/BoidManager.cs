@@ -37,7 +37,7 @@ namespace Boids.Boids
             }
         }
         
-        public void Update(Vector2? eatPos= null, float? eatRadius = null, bool eatBoid=false, float opacity=1.0f)
+        internal void Update(PredatorSnapshot? predator = null)
         {
             List<BoidEntity> eatenBoid = [];
 
@@ -52,30 +52,36 @@ namespace Boids.Boids
                 // Neighbour variables initilized
                 float neighbours = 0;
 
-                // Checking if player is close
-                if (eatPos.HasValue && b.InVisionRange(eatPos.Value,opacity)){
-                    b.Alert();
-                    b.SteerFromPlayer(eatPos.Value);
-
-                    if (eatBoid && (b.Position - eatPos.Value).Length() <= eatRadius.Value)
+                if (predator is { } p)
+                {
+                    BoidReaction reaction = Encounter.Decide(b.Position, b.BoidVisionRadius(), p);
+                    switch (reaction)
                     {
-                        eatenBoid.Add(b);
-                        Vector2 deathPos = b.DeathByCake();
-                        _bloodParticles.SpawnParticles(deathPos, Vector2.Zero, lifetime: 1.0f, isGravity: true, rotation: 0f);
+                        case BoidReaction.Flee:
+                        case BoidReaction.Eaten:
+                            b.Alert();
+                            b.SteerFromPlayer(p.Position);
+
+                            if (reaction == BoidReaction.Eaten)
+                            {
+                                eatenBoid.Add(b);
+                                Vector2 deathPos = b.DeathByCake();
+                                _bloodParticles.SpawnParticles(deathPos, Vector2.Zero, lifetime: 1.0f, isGravity: true, rotation: 0f);
+                            }
+                            b.Animation?.Update();
+                            if (!b.IsFleeing)
+                                b.ApplyBC();
+                            b.Integrate();
+                            b.Update();
+                            continue; // A boid that flees or is eaten does no flocking this frame.
                     }
-                    b.Animation?.Update();
-                    if (!b.IsFleeing)
-                        b.ApplyBC();
-                    b.Integrate();
-                    b.Update();
-                    continue; //BOID DEAD OR ESCPAED, NEXT!
-                } 
+                }
                 foreach (BoidEntity other in _boids)
                 {
                     // Some pre-checks
                     if (other == b) continue;
                     if (eatenBoid.Contains(other)) continue;
-                    if (!b.InVisionRange(other.Position,opacity)) continue;
+                    if (!b.InVisionRange(other.Position)) continue;
                     BoidFlocking.GatherNeighbours(ref align, ref center, ref sep, b, other);
                     neighbours++;
                 }
