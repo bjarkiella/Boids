@@ -22,6 +22,12 @@
       <LogicalName>Icon.bmp</LogicalName>
     </EmbeddedResource>
   </ItemGroup>
+  <!-- Boids.Tests sits inside this project's folder, so keep the default globs out of it. -->
+  <ItemGroup>
+    <Compile Remove="Boids.Tests/**" />
+    <None Remove="Boids.Tests/**" />
+    <InternalsVisibleTo Include="Boids.Tests" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Gum.MonoGame" Version="2025.8.4.1" />
     <PackageReference Include="MonoGame.Extended" Version="5.1.1" />
