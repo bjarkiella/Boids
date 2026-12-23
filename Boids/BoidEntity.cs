@@ -35,7 +35,6 @@ namespace Boids.Boids
         public readonly Animation _animation = boidAnimation;
 
         internal float BoidVisionRadius() => VisionRadius;
-        // Measured on the sprite as drawn: the push starts once a neighbour's centre is within this boid's drawn radius
         internal float SeparationDistance() => Radius * BoidConstants.DrawScale * BoidConstants.SeparationFactor;
         internal void ResetSpeedFactor() => SpeedFactor = 1f;
         internal void SteerFromEdge(BC.Edge? edge, float speedFactor = BoidConstants.speedDown)

@@ -62,8 +62,9 @@ namespace Boids.Boids
             for (int i = 0; i < count; i++)
             {
                 BoidEntity b = _boids[i];
-                _reactions[i] = predator is { } p ? Encounter.Decide(b.Position, b.BoidVisionRadius(), p) : BoidReaction.Unaware;
-                if (_reactions[i] == BoidReaction.Eaten)
+                BoidReaction reaction = predator is { } p ? Encounter.Decide(b.Position, b.BoidVisionRadius(), p) : BoidReaction.Unaware;
+                _reactions[i] = reaction;
+                if (reaction == BoidReaction.Eaten)
                 {
                     _grid.Exclude(i);
                     anyEaten = true;
@@ -72,8 +73,7 @@ namespace Boids.Boids
 
             // Neighbour sums read only the grid snapshot and write only their own slot, so they run in parallel and give
             // the same result on any thread count. Everything that draws random numbers stays in the sequential loop below.
-            // Partitioner.Create refuses an empty range
-            if (count > 0)
+            if (count > 0) // Partitioner.Create refuses an empty range
             {
                 Parallel.ForEach(Partitioner.Create(0, count), range =>
                 {

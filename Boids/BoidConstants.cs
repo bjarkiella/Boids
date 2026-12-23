@@ -11,9 +11,9 @@ namespace Boids.Boids
         // sight: a 20-radius neighbourhood spans about a fifth of the arena, so each boid would check a fifth of the flock.
         public const float FlockRadiusFactor = 6f;
         public const float DrawScale = 2f;
-        // Separation starts this many drawn radii from a neighbour: at 1, a neighbour's centre reaching this boid's drawn rim.
-        // The push is full strength as soon as one neighbour is inside, so 1.5 and up beats cohesion and the flocks
-        // spread into an even sheet; the old range of one undrawn radius let sprites pile on top of each other.
+        // Separation range in drawn radii: at 1, the push starts when a neighbour's centre crosses this boid's drawn rim.
+        // One neighbour is enough for a full-strength push, so 1.5 and up beats cohesion and spreads flocks into an
+        // even sheet; 0.5 lets sprites pile up.
         public const float SeparationFactor = 1f;
         public const float boidMinFactor = 0f;
         public const float boidMaxFactor = 5f;

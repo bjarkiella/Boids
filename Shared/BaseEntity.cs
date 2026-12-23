@@ -44,8 +44,8 @@ namespace Boids.Shared
             : (float)Texture.Width/2;
 
         protected float VisionRadius => MathF.Min(Radius * VisionFactor,visionCap);
-        protected Vector2 Heading => Speed > Constants.ZeroCompare ? Vector2.Normalize(Velocity) : Vector2.Normalize(_fallbackDirection);
-        protected Vector2 RandomHeading => Speed > Constants.ZeroCompare ? Vector2.Normalize(Velocity + Utils.RandomVector(-0.05f,0.05f)) : Vector2.Normalize(_fallbackDirection);
+        protected Vector2 Heading => Vector2.Normalize(Speed > Constants.ZeroCompare ? Velocity : _fallbackDirection);
+        protected Vector2 RandomHeading => Vector2.Normalize(Speed > Constants.ZeroCompare ? Velocity + Utils.RandomVector(-0.05f,0.05f) : _fallbackDirection);
         
 
         public BaseEntity(Texture2D texture, Vector2 position, Vector2 velocity, float visionFactor, Animation animation)

@@ -100,10 +100,10 @@ namespace Boids.Boids
                 for (int k = _cellStart[r * _columns + firstCol]; k < end; k++)
                 {
                     if (k == self || _excluded[k]) continue;
-                    Vector2 distance = _positions[k] - position;
-                    float distanceSq = distance.LengthSquared();
+                    Vector2 offset = _positions[k] - position;
+                    float distanceSq = offset.LengthSquared();
                     if (distanceSq > _radiusSq) continue;
-                    BoidFlocking.GatherNeighbour(ref align, ref center, ref sep, distance, distanceSq, closeLenSq, _positions[k], _velocities[k]);
+                    BoidFlocking.GatherNeighbour(ref align, ref center, ref sep, offset, distanceSq, closeLenSq, _positions[k], _velocities[k]);
                     count++;
                 }
             }

@@ -6,12 +6,12 @@ namespace Boids.Boids
     internal static class BoidFlocking
     {
         // distanceSq and closeLenSq are squared lengths, so the hot loop needs no square root
-        internal static void GatherNeighbour(ref Vector2 align, ref Vector2 center, ref Vector2 sep, Vector2 distance, float distanceSq, float closeLenSq, Vector2 otherPosition, Vector2 otherVelocity) {
+        internal static void GatherNeighbour(ref Vector2 align, ref Vector2 center, ref Vector2 sep, Vector2 offset, float distanceSq, float closeLenSq, Vector2 otherPosition, Vector2 otherVelocity) {
 
             align += otherVelocity;
             center += otherPosition;
 
-            if (distanceSq > Constants.ZeroCompare * Constants.ZeroCompare && distanceSq < closeLenSq) sep -= distance / distanceSq;
+            if (distanceSq > Constants.ZeroCompare * Constants.ZeroCompare && distanceSq < closeLenSq) sep -= offset / distanceSq;
         }    
         internal static Vector2 FlockSteer(float neighbours, BoidEntity checkBoid, Vector2 align, Vector2 center, Vector2 sep, Vector2 steer)
         {
