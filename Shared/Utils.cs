@@ -6,14 +6,24 @@ namespace Boids.Shared
 {
     public static class Utils
     {
-        static readonly Random random = new (); 
-        public static float RandomFloatRange(float a, float b)
+        // Gameplay randomness: unseeded unless Seed is called, so the same seed and inputs replay the same run.
+        private static Random _random = new();
+
+        // Draw can run a varying number of times per Update, so draw-only randomness must not use the gameplay stream.
+        private static readonly Random _cosmeticRandom = new();
+
+        public static void Seed(int seed) => _random = new Random(seed);
+
+        public static float RandomFloatRange(float a, float b) => FloatRange(_random, a, b);
+        public static float CosmeticFloatRange(float a, float b) => FloatRange(_cosmeticRandom, a, b);
+
+        private static float FloatRange(Random random, float a, float b)
         {
             return (float)random.NextDouble() * (MathF.Max(a, b) - MathF.Min(a, b)) + MathF.Min(a, b);
         }
         public static int RandomIntRange(int a, int b)
         {
-            return random.Next(Math.Min(a,b), Math.Max(a,b));
+            return _random.Next(Math.Min(a,b), Math.Max(a,b));
         }
 
         public static Vector2 RandomVector(float a, float b)
