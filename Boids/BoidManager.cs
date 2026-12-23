@@ -81,8 +81,8 @@ namespace Boids.Boids
                     for (int i = range.Item1; i < range.Item2; i++)
                     {
                         if (_reactions[i] != BoidReaction.Unaware) continue;
-                        float closeLen = _boids[i].CloseVision();
-                        _sums[i] = _grid.Gather(i, flockRadiusSq, closeLen * closeLen);
+                        float separation = _boids[i].SeparationDistance();
+                        _sums[i] = _grid.Gather(i, flockRadiusSq, separation * separation);
                     }
                 });
             }

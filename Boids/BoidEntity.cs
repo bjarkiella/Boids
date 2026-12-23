@@ -37,7 +37,8 @@ namespace Boids.Boids
         public readonly ParticleManager _alertParticles = new(resources.AlertParticleAnimation);
 
         internal float BoidVisionRadius() => VisionRadius;
-        internal float CloseVision() => BoidVisionRadius()/BoidConstants.visionFactor;
+        // Measured on the sprite as drawn, so boids push apart before their sprites overlap
+        internal float SeparationDistance() => Radius * BoidConstants.drawScale * BoidConstants.separationFactor;
         internal void ResetSpeedFactor() => SpeedFactor = 1f;
         internal void SteerFromEdge(BC.Edge? edge, float speedFactor = BoidConstants.speedDown)
         {
@@ -200,13 +201,12 @@ namespace Boids.Boids
 
         internal void Draw(SpriteBatch sb)
         {
-            float scale = 2f;
             Vector2 origin = new (_animation.FrameWidth/2f, _animation.FrameHeight/2f);
             _alertParticles.Draw(sb);
             if (Velocity.X >= 0)
-                sb.Draw(_animation.Texture, Position, _animation.CurrentFrame, Color.White, 0f, origin, scale , SpriteEffects.None,0f);
+                sb.Draw(_animation.Texture, Position, _animation.CurrentFrame, Color.White, 0f, origin, BoidConstants.drawScale, SpriteEffects.None,0f);
             else if (Velocity.X < 0)
-                sb.Draw(_animation.Texture, Position, _animation.CurrentFrame, Color.White, 0f, origin, scale , SpriteEffects.FlipHorizontally,0f);
+                sb.Draw(_animation.Texture, Position, _animation.CurrentFrame, Color.White, 0f, origin, BoidConstants.drawScale, SpriteEffects.FlipHorizontally,0f);
         }
 
     }
