@@ -297,6 +297,16 @@ namespace Boids.Tests
             Assert.Null(baseState["boids"]["list"]);
         }
 
+        [Theory]
+        [InlineData(1.5f, "1.5")]
+        [InlineData(float.NaN, "\"NaN\"")]
+        [InlineData(float.PositiveInfinity, "\"Infinity\"")]
+        [InlineData(float.NegativeInfinity, "\"-Infinity\"")]
+        public void StateNumbersThatJsonCannotHoldBecomeStrings(float value, string json)
+        {
+            Assert.Equal(json, AgentState.Num(value).ToJsonString());
+        }
+
         [Fact]
         public void StateInTheMenuHasNoPlayerAndNoBoids()
         {

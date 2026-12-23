@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Text.Json.Nodes;
 using Microsoft.Xna.Framework;
 
@@ -85,8 +84,9 @@ namespace Boids.Agent
             return array;
         }
 
-        // JSON has no NaN or infinity; send those as strings so a state read after a fault still serialises
+        // JSON has no NaN or infinity; send those as strings that Python's float() reads, so a state read after a fault still serialises
         internal static JsonNode Num(float value) =>
-            float.IsFinite(value) ? JsonValue.Create(value) : JsonValue.Create(value.ToString(CultureInfo.InvariantCulture));
+            float.IsFinite(value) ? JsonValue.Create(value)
+            : JsonValue.Create(float.IsNaN(value) ? "NaN" : value > 0 ? "Infinity" : "-Infinity");
     }
 }
