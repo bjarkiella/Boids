@@ -1,0 +1,27 @@
+{
+  "hider": {
+    "description": "Hider: a patient predator that stays unseen. It flies from cover to cover, waits inside clouds or trees, and only bites when boids come close. It prefers being invisible to eating quickly.",
+    "start": "Player",
+    "moves": ["hide_in_cloud", "hide_in_trees", "ambush", "wait", "stalk_flock", "chase_nearest"]
+  },
+  "glutton": {
+    "description": "Glutton: wants to eat every boid as fast as possible. It chases the nearest flock or boid, sprints at groups and presses eat constantly, never resting or hiding.",
+    "start": "Player",
+    "moves": ["chase_nearest", "spam_eat", "sprint_and_eat", "stalk_flock", "wander"]
+  },
+  "wall-hugger": {
+    "description": "Wall-hugger: lives at the edges of the arena. It presses into walls and corners, slides along the edges and bites whatever flies past, and avoids the open middle.",
+    "start": "Player",
+    "moves": ["hug_wall", "patrol_wall", "corner_camp", "ambush", "wait"]
+  },
+  "speedrunner": {
+    "description": "Speedrunner: sprints as much as it can, including straight after long idle stretches and the moment a sprint ends. It cares about speed and dashing, not tactics.",
+    "start": "Player",
+    "moves": ["sprint_dash", "sprint_and_eat", "idle_then_sprint", "sprint_stop_sprint", "wait", "chase_nearest"]
+  },
+  "menu-masher": {
+    "description": "Menu-masher: pokes at every screen. It opens Simulation mode and clicks the add and remove buttons, opens Options, starts rounds, presses Escape in the middle of a run, and restarts often. It rarely plays a round for long.",
+    "start": "None",
+    "moves": ["start_player", "open_simulation", "open_options", "options_back", "sim_add_boids", "sim_remove_boids", "sim_watch", "escape_to_menu", "escape_mid_run", "restart_round", "restart_into_simulation", "wander", "sprint_dash"]
+  }
+}
