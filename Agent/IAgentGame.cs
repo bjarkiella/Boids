@@ -38,6 +38,10 @@ namespace Boids.Agent
         // Clicks the first visible button with this text. Returns null on success, else why nothing was clicked.
         string Click(string text);
 
+        // Sets the first visible slider with this name (as ReadUi lists it) and runs its change handlers.
+        // Returns null on success, else why nothing was set.
+        string SetSlider(string name, double value);
+
         void SaveScreenshot(string path);
     }
 }

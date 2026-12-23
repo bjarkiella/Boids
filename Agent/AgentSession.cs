@@ -103,6 +103,9 @@ namespace Boids.Agent
                 case AgentCommand.Click:
                     Click(call);
                     break;
+                case AgentCommand.Slider:
+                    Slider(call);
+                    break;
                 case AgentCommand.Hold:
                 case AgentCommand.Press:
                 case AgentCommand.Step:
@@ -171,17 +174,37 @@ namespace Boids.Agent
                 return;
             }
 
-            // Recorded first so a click that trips an invariant is in its own repro
+            if (!RunRecorded(call, () => game.Click(target))) return;
+            call.Reply(new JsonObject { ["ok"] = true, ["mode"] = game.Mode.ToString() });
+        }
+
+        // Runs a UI action that returns null, or why the game refused it. Recorded first, so an action that
+        // trips an invariant is in its own repro; a refused one is dropped again. On false, the call has its reply.
+        private bool RunRecorded(AgentCall call, Func<string> action)
+        {
             bool recorded = Record(call.Request);
             string error = null;
-            if (!RunGuarded(call, () => error = game.Click(target), failingFrame: Frame)) return;
-            if (error != null)
+            if (!RunGuarded(call, () => error = action(), failingFrame: Frame)) return false;
+            if (error == null) return true;
+            if (recorded) _repro.RemoveAt(_repro.Count - 1);
+            call.Reply(Error(error));
+            return false;
+        }
+
+        // Replies with the value read back: a handler may change it again (Options resets volume) or hide the
+        // slider, which leaves it null.
+        private void Slider(AgentCall call)
+        {
+            AgentRequest request = call.Request;
+            if (!RunRecorded(call, () => game.SetSlider(request.Name, request.Value))) return;
+            double? valueAfter = game.ReadUi().Sliders.Where(s => s.Name == request.Name).Select(s => (double?)s.Value).FirstOrDefault();
+            call.Reply(new JsonObject
             {
-                if (recorded) _repro.RemoveAt(_repro.Count - 1);
-                call.Reply(Error(error));
-                return;
-            }
-            call.Reply(new JsonObject { ["ok"] = true, ["mode"] = game.Mode.ToString() });
+                ["ok"] = true,
+                ["mode"] = game.Mode.ToString(),
+                ["name"] = request.Name,
+                ["value"] = valueAfter,
+            });
         }
 
         // Simulation's "+N" buttons add boids without limit; flocking is O(n²), so agent mode stops at a cap

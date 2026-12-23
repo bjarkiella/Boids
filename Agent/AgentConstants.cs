@@ -5,7 +5,8 @@ namespace Boids.Agent
     // Limits for agent mode (docs/agent-mode.md). Flocking is O(n²), so frames per request and boid counts stay capped.
     internal static class AgentConstants
     {
-        public const int ProtocolVersion = 1;
+        // Raised when a command is added, so clients can tell what a build speaks
+        public const int ProtocolVersion = 2;
         public const int DefaultPort = 47800;
         public const int MinPort = 1;
         public const int MaxPort = 65535;

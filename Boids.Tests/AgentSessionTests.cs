@@ -21,7 +21,7 @@ namespace Boids.Tests
             JsonObject hello = new AgentDriver(seed: 99).Send("""{"cmd":"hello"}""");
 
             Assert.True((bool)hello["ok"]);
-            Assert.Equal(1, (int)hello["version"]);
+            Assert.Equal(2, (int)hello["version"]);
             Assert.Equal(99, (int)hello["seed"]);
             Assert.Equal("None", (string)hello["mode"]);
             Assert.Equal(0, (int)hello["frame"]);
@@ -150,6 +150,7 @@ namespace Boids.Tests
         [InlineData("""{"cmd":"hello"}""")]
         [InlineData("""{"cmd":"ui"}""")]
         [InlineData("""{"cmd":"click","target":"Player Mode"}""")]
+        [InlineData("""{"cmd":"slider","name":"Music","value":10}""")]
         [InlineData("""{"cmd":"hold","keys":["Up"],"frames":1}""")]
         [InlineData("""{"cmd":"press","keys":["Up"]}""")]
         [InlineData("""{"cmd":"step","frames":1}""")]
@@ -166,6 +167,7 @@ namespace Boids.Tests
             Assert.True((bool)reply["faulted"]);
             Assert.Single(driver.Game.Intents);
             Assert.Empty(driver.Game.Screenshots);
+            Assert.Equal(HeadlessAgentGame.MusicStart, driver.Game.Music);
         }
 
         [Fact]
@@ -327,6 +329,68 @@ namespace Boids.Tests
             Assert.Null(state["player"]);
             Assert.Equal(0, (int)state["boids"]["count"]);
             Assert.Null(state["timer"]);
+        }
+
+        [Fact]
+        public void ASliderSetsItsValueRunsNoFrameAndIsInTheRepro()
+        {
+            AgentDriver driver = new(seed: 3);
+
+            JsonObject reply = driver.Send("""{"cmd":"slider","name":"Music","value":12.5}""");
+            JsonObject refused = driver.Send("""{"cmd":"slider","name":"Music","value":101}""");
+            JsonObject unknown = driver.Send("""{"cmd":"slider","name":"Bass","value":1}""");
+            driver.Game.FailAt = _ => Violation();
+            JsonObject fault = driver.Send("""{"cmd":"step","frames":1}""");
+
+            Assert.Equal("""{"ok":true,"mode":"None","name":"Music","value":12.5}""", reply.ToJsonString());
+            Assert.Contains("0..100", (string)refused["error"]);
+            Assert.Contains("no visible slider 'Bass'", (string)unknown["error"]);
+            Assert.Equal(12.5, driver.Game.Music);
+            Assert.Equal(1, (int)fault["frame"]);
+            Assert.Equal(
+                [
+                    """{"cmd":"restart","seed":3,"mode":"None"}""",
+                    """{"cmd":"slider","name":"Music","value":12.5}""",
+                    """{"cmd":"step","frames":1}""",
+                ],
+                driver.Repro(fault));
+        }
+
+        [Fact]
+        public void ASliderRepliesWithTheValueItHasAfterItsHandlerRan()
+        {
+            AgentDriver driver = new();
+            driver.Game.MusicResetsTo = 50;
+
+            JsonObject reply = driver.Send("""{"cmd":"slider","name":"Music","value":80}""");
+
+            Assert.Equal(50, (double)reply["value"]);
+        }
+
+        [Fact]
+        public void ASliderWhoseHandlerHidItRepliesWithANullValue()
+        {
+            AgentDriver driver = new();
+            driver.Game.HidesMusicOnSet = true;
+
+            JsonObject reply = driver.Send("""{"cmd":"slider","name":"Music","value":80}""");
+
+            Assert.True((bool)reply["ok"]);
+            Assert.True(reply.ContainsKey("value"));
+            Assert.Null(reply["value"]);
+        }
+
+        [Fact]
+        public void ASliderHandlerThatThrowsFaultsWithTheSliderInTheRepro()
+        {
+            AgentDriver driver = new(seed: 3);
+            driver.Game.SliderFailure = Violation();
+
+            JsonObject reply = driver.Send("""{"cmd":"slider","name":"Music","value":7}""");
+
+            Assert.Equal("assert", (string)reply["event"]);
+            Assert.Equal(0, (int)reply["frame"]);
+            Assert.Equal("""{"cmd":"slider","name":"Music","value":7}""", driver.Repro(reply)[^1]);
         }
 
         [Fact]
