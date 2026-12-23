@@ -12,22 +12,22 @@ namespace Boids.Tests
     public class InvariantsTests
     {
         [Theory]
-        [InlineData("player", "position", float.NaN)]
-        [InlineData("player", "velocity", float.PositiveInfinity)]
-        [InlineData("boid", "position", float.NegativeInfinity)]
-        [InlineData("boid", "velocity", float.NaN)]
-        public void EntityPositionAndVelocityMustBeFinite(string entity, string field, float bad)
+        [InlineData(true, true, float.NaN)]
+        [InlineData(true, false, float.PositiveInfinity)]
+        [InlineData(false, true, float.NegativeInfinity)]
+        [InlineData(false, false, float.NaN)]
+        public void EntityPositionAndVelocityMustBeFinite(bool onPlayer, bool setPosition, float bad)
         {
             PlayerRound round = HeadlessRound.Start(seed: 1);
-            BaseEntity target = entity == "player" ? round.Player : round.Boids[0];
+            BaseEntity target = onPlayer ? round.Player : round.Boids[0];
             Vector2 value = new(bad, 10f);
 
             InvariantViolationException e = Assert.Throws<InvariantViolationException>(() =>
             {
-                if (field == "position") target.Position = value;
+                if (setPosition) target.Position = value;
                 else target.Velocity = value;
             });
-            Assert.Contains($"{field} is not finite", e.Message);
+            Assert.Contains(setPosition ? "position is not finite" : "velocity is not finite", e.Message);
         }
 
         [Theory]

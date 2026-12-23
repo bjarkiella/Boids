@@ -11,7 +11,7 @@ namespace Boids.Shared
         private Vector2 _fallbackHeading = new(1,0);
 
         public Texture2D Texture { get; }
-        // The setters are where a NaN or infinity is born, so the finite check sits here
+        // Every write goes through these setters, so the finite check catches a NaN or infinity at the assignment that brings it in
         public Vector2 Position {
             get => _position;
             set {

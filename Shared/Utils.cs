@@ -12,10 +12,10 @@ namespace Boids.Shared
         // Draw can run a varying number of times per Update, so draw-only randomness must not use the gameplay stream.
         private static readonly Random _cosmeticRandom = new();
 
-        public static void Seed(int seed) => _random = new Random(seed);
+        internal static void Seed(int seed) => _random = new Random(seed);
 
         public static float RandomFloatRange(float a, float b) => FloatRange(_random, a, b);
-        public static float CosmeticFloatRange(float a, float b) => FloatRange(_cosmeticRandom, a, b);
+        internal static float CosmeticFloatRange(float a, float b) => FloatRange(_cosmeticRandom, a, b);
 
         private static float FloatRange(Random random, float a, float b)
         {

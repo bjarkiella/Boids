@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Microsoft.Xna.Framework;
 using Xunit;
 using Boids.Boids;
 using Boids.Rounds;
@@ -8,22 +9,26 @@ namespace Boids.Tests
 {
     public class PlayerRoundTests
     {
-        // Player and boid positions, velocities and animation frames per frame, as raw bits so -0f and NaN compare exactly.
+        // Per frame: player and boid positions and velocities, plus boid animation frames, as raw bits so -0f and NaN compare exactly.
         private static List<int> Trace(int seed, int frames)
         {
             PlayerRound round = HeadlessRound.Start(seed);
             List<int> trace = [];
-            void Add(float v) => trace.Add(BitConverter.SingleToInt32Bits(v));
+            void Add(Vector2 v)
+            {
+                trace.Add(BitConverter.SingleToInt32Bits(v.X));
+                trace.Add(BitConverter.SingleToInt32Bits(v.Y));
+            }
             for (int f = 0; f < frames; f++)
             {
                 HeadlessRound.Step(round, HeadlessRound.OrdinaryInput(f));
-                Add(round.Player.Position.X); Add(round.Player.Position.Y);
-                Add(round.Player.Velocity.X); Add(round.Player.Velocity.Y);
+                Add(round.Player.Position);
+                Add(round.Player.Velocity);
                 trace.Add(round.Boids.Count);
                 foreach (BoidEntity b in round.Boids)
                 {
-                    Add(b.Position.X); Add(b.Position.Y);
-                    Add(b.Velocity.X); Add(b.Velocity.Y);
+                    Add(b.Position);
+                    Add(b.Velocity);
                     trace.Add(b.Animation.CurrentFrame.X);
                 }
             }
@@ -52,7 +57,7 @@ namespace Boids.Tests
 
             Assert.Equal(1800, round.Frame);
             Assert.True(round.EatenTotal > 1, $"expected the square flight to eat more than one boid, ate {round.EatenTotal}");
-            Assert.Equal(PlayerRound.DefaultBoidCount, round.EatenTotal + round.Boids.Count);
+            Assert.Equal(RoundConstants.PlayerModeBoidCount, round.EatenTotal + round.Boids.Count);
         }
     }
 }

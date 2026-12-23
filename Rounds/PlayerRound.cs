@@ -13,19 +13,16 @@ namespace Boids.Rounds
     // Reads the arena size from Constants (Player mode uses PHeight = 0); set it before constructing.
     internal class PlayerRound
     {
-        internal const int DefaultBoidCount = 150;
-
-        private readonly PlayerEntity _player;
         private readonly BoidManager _boidManager;
 
-        internal PlayerEntity Player => _player;
+        internal PlayerEntity Player { get; }
         internal IReadOnlyList<BoidEntity> Boids => _boidManager.ListOfBoids;
         internal int Frame { get; private set; }
         internal int EatenTotal { get; private set; }
 
-        internal PlayerRound(PlayerResources playerResources, BoidResources boidResources, int boidCount = DefaultBoidCount)
+        internal PlayerRound(PlayerResources playerResources, BoidResources boidResources, int boidCount = RoundConstants.PlayerModeBoidCount)
         {
-            _player = new PlayerEntity(playerResources, new Vector2(Constants.ActiveWidth / 2, Constants.ActiveHeight / 2), new Vector2(0, 0), PlayerConstants.eatRadiusFactor);
+            Player = new PlayerEntity(playerResources, new Vector2(Constants.ActiveWidth / 2, Constants.ActiveHeight / 2), Vector2.Zero, PlayerConstants.eatRadiusFactor);
             _boidManager = new BoidManager(boidResources);
             for (int i = 0; i < boidCount; i++) _boidManager.SpawnBoid();
         }
@@ -33,26 +30,26 @@ namespace Boids.Rounds
         // Call once per frame, after Time.Update.
         internal void Step(PredatorIntent intent, List<Rectangle> cloudBounds, List<Rectangle> treeBounds)
         {
-            int boidsBefore = _boidManager.ListOfBoids.Count;
-            _player.Update(intent, cloudBounds, treeBounds);
-            PredatorSnapshot predator = new(_player.Position, _player.EatRadius, _player.EatBoid, _player.OpacityFactor);
+            int boidsBefore = Boids.Count;
+            Player.Update(intent, cloudBounds, treeBounds);
+            PredatorSnapshot predator = new(Player.Position, Player.EatRadius, Player.EatBoid, Player.OpacityFactor);
             _boidManager.Update(predator);
-            // Only eating removes boids during a round
-            EatenTotal += boidsBefore - _boidManager.ListOfBoids.Count;
 
             // Finite positions and velocities are checked where they are set, in BaseEntity
-            Invariants.BoidCountDidNotRise(boidsBefore, _boidManager.ListOfBoids.Count);
-            Invariants.PlayerOpacityInRange(_player.OpacityFactor);
-            for (int i = 0; i < _boidManager.ListOfBoids.Count; i++)
-                Invariants.BoidInArena(_boidManager.ListOfBoids[i].Position, i);
+            Invariants.BoidCountDidNotRise(boidsBefore, Boids.Count);
+            Invariants.PlayerOpacityInRange(Player.OpacityFactor);
+            for (int i = 0; i < Boids.Count; i++)
+                Invariants.BoidInArena(Boids[i].Position, i);
 
-            // Frame counts completed steps: a step that throws an invariant violation leaves it unchanged
+            // Frame and EatenTotal count completed steps: a step that throws an invariant violation leaves them unchanged.
+            // Only eating removes boids during a round.
+            EatenTotal += boidsBefore - Boids.Count;
             Frame++;
         }
 
         internal void Draw(SpriteBatch sb)
         {
-            _player.Draw(sb);
+            Player.Draw(sb);
             _boidManager.Draw(sb);
         }
     }

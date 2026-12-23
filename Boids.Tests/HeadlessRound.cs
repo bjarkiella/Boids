@@ -11,7 +11,7 @@ namespace Boids.Tests
     // Builds and steps a Player-mode round without a window, at a fixed 1/60 s per frame.
     internal static class HeadlessRound
     {
-        private static readonly TimeSpan FrameTime = TimeSpan.FromTicks(TimeSpan.TicksPerSecond / 60);
+        private static readonly TimeSpan _frameTime = TimeSpan.FromTicks(TimeSpan.TicksPerSecond / 60);
 
         internal static readonly List<Rectangle> Clouds = [new Rectangle(200, 100, 300, 150)];
         internal static readonly List<Rectangle> Trees = [new Rectangle(700, 520, 200, 200)];
@@ -24,13 +24,13 @@ namespace Boids.Tests
             Constants.PHeight = 0;
             Invariants.Strict = true;
             Utils.Seed(seed);
-            Time.Update(new GameTime(TimeSpan.Zero, FrameTime));
+            Time.Update(new GameTime(TimeSpan.Zero, _frameTime));
             return new PlayerRound(PlayerResources.Headless(), BoidResources.Headless());
         }
 
         internal static void Step(PlayerRound round, PredatorIntent intent)
         {
-            Time.Update(new GameTime(FrameTime * (round.Frame + 1), FrameTime));
+            Time.Update(new GameTime(_frameTime * (round.Frame + 1), _frameTime));
             round.Step(intent, Clouds, Trees);
         }
 
