@@ -18,7 +18,7 @@ using Boids.Sound;
 namespace Boids
 {
 
-    public class Game1 : Game
+    public partial class Game1 : Game
     {
         private readonly GraphicsDeviceManager _graphics;
         private SpriteBatch _spriteBatch;
@@ -28,6 +28,7 @@ namespace Boids
         PlayerRound _playerRound;
 
         BackgroundManager _backgroundManager;
+        BackgroundResources _backgroundResources;
         BoidResources _boidResources;
         PlayerResources _playerResources;
 
@@ -43,11 +44,18 @@ namespace Boids
         public enum GameMode { None, Simulation, Player, Options }
         private GameMode _gamemode = GameMode.None;
 
-        private readonly AgentOptions _options;
+        // Null unless launched with --agent (docs/agent-mode.md)
+        private readonly AgentHost _agent;
 
         internal Game1(AgentOptions options)
         {
-            _options = options;
+            if (options.Agent)
+            {
+                // Strict before any round exists; the socket binds first, so a port in use fails before a window opens
+                Invariants.Strict = true;
+                _agent = new AgentHost(options, this, options.Seed ?? Random.Shared.Next());
+            }
+
             _graphics = new GraphicsDeviceManager(this);
             _graphics.PreferredBackBufferHeight = Constants.SHeight;
             _graphics.PreferredBackBufferWidth = Constants.SWidth;
@@ -56,9 +64,24 @@ namespace Boids
             Window.AllowUserResizing = true;
             Window.ClientSizeChanged += OnResize;
             _soundManager = new SoundManager();
+
+            if (_agent != null)
+            {
+                // The arena stays 1280x720 whatever the window does, and frames keep coming while it is hidden or unfocused
+                Window.AllowUserResizing = false;
+                _graphics.SynchronizeWithVerticalRetrace = false;
+                InactiveSleepTime = TimeSpan.Zero;
+            }
         }
+
+        // The window size the game lays itself out for. Agent mode pins it, so seeded runs match on any window manager.
+        private int ScreenWidth => _agent != null ? Constants.DefaultSWidth : Window.ClientBounds.Width;
+        private int ScreenHeight => _agent != null ? Constants.DefaultSHeight : Window.ClientBounds.Height;
+
         private void OnResize(object sender, EventArgs e)
         {
+            if (_agent != null) return;
+
             // Update dimension constants
             Constants.SWidth = Window.ClientBounds.Width;
             Constants.SHeight = Window.ClientBounds.Height;
@@ -105,15 +128,25 @@ namespace Boids
         {
             _spriteBatch = new SpriteBatch(GraphicsDevice);
 
+            _backgroundResources = BackgroundResources.Load(Content);
+            LoadWorld();
+
+            // Loading sounds
+            _soundManager.LoadContent(Content);
+
+            _agent?.Start();
+        }
+
+        // Agent restarts call this again, so cloud positions and animation frames never carry over between runs.
+        // Content caches the textures, so reloading only rebuilds frames and animations.
+        private void LoadWorld()
+        {
             // Background
-            _backgroundManager = new BackgroundManager(BackgroundResources.Load(Content));
+            _backgroundManager = new BackgroundManager(_backgroundResources);
 
             // Resources (textures, frames and animations loaded by each domain)
             _boidResources = BoidResources.Load(Content);
             _playerResources = PlayerResources.Load(Content);
-
-            // Loading sounds
-            _soundManager.LoadContent(Content);
 
             // Some variable exposure, used for player detection
             BoidVisionRadius = BoidConstants.CalculateBoidVisionRadius(_boidResources.BoidAnimation);
@@ -126,7 +159,16 @@ namespace Boids
                 Exit();
             }
 
-            UpdateFrame(gameTime, Keyboard.GetState());
+            if (_agent != null)
+            {
+                // Frames advance only on agent commands, through UpdateFrame, at a fixed dt
+                _agent.Tick();
+                if (_agent.QuitRequested) Exit();
+            }
+            else
+            {
+                UpdateFrame(gameTime, Keyboard.GetState());
+            }
 
             base.Update(gameTime);
         }
@@ -214,11 +256,11 @@ namespace Boids
             _boidManager = new BoidManager(_boidResources);
 
             // Window size resize 
-            Constants.SWidth = Window.ClientBounds.Width;
-            Constants.SHeight = Window.ClientBounds.Height;
+            Constants.SWidth = ScreenWidth;
+            Constants.SHeight = ScreenHeight;
             Constants.PWidth = Constants.SWidth;
             Constants.PHeight = Constants.DefaultPanelHeight;
-            UIUtils.UpdateUISize(Window.ClientBounds.Width,Window.ClientBounds.Height);
+            UIUtils.UpdateUISize(ScreenWidth,ScreenHeight);
 
             // New UI drawn
             Gum.Root.Children.Clear();
@@ -247,7 +289,7 @@ namespace Boids
             _playerRound = new PlayerRound(_playerResources, _boidResources);
 
             // Syncing Canvas to re-size
-            UIUtils.UpdateUISize(Window.ClientBounds.Width,Window.ClientBounds.Height);
+            UIUtils.UpdateUISize(ScreenWidth,ScreenHeight);
 
             // Adding overlay UI      
             _timerUI.BuildTimerUI();
@@ -260,7 +302,7 @@ namespace Boids
         private void SetupOptions()
         {
             Gum.Root.Children.Clear();
-            UIUtils.UpdateUISize(Window.ClientBounds.Width, Window.ClientBounds.Height);
+            UIUtils.UpdateUISize(ScreenWidth, ScreenHeight);
             
             if (_optionsUI == null)
             {
@@ -275,6 +317,15 @@ namespace Boids
             };
         }
         protected override void Draw(GameTime gameTime)
+        {
+            DrawScene();
+
+            // Drawing the game
+            base.Draw(gameTime);
+        }
+
+        // Draws to the current render target: the back buffer, or an agent screenshot
+        private void DrawScene()
         {
             GraphicsDevice.Clear(Color.CornflowerBlue);
 
@@ -323,9 +374,13 @@ namespace Boids
                     _spriteBatch.End();
                     break;
             }
+        }
 
-            // Drawing the game
-            base.Draw(gameTime);
+        protected override void Dispose(bool disposing)
+        {
+            // Flushes the last agent reply before the socket closes
+            if (disposing) _agent?.Dispose();
+            base.Dispose(disposing);
         }
     }
 }
