@@ -33,7 +33,7 @@ namespace Boids.Tests.Fuzz
         private static readonly int[] _buttons = [1, 10, 100, -1, -10, -100];
         private const float SpeedSliderMin = 50f;  // SimUI's min and max speed sliders
         private const float SpeedSliderMax = 400f;
-        private const int MaxBoids = 200; // flocking is O(n²); keep the run quick
+        private const int MaxBoids = 200; // keeps the run quick
 
         internal static SimulationFailure Run(int seed, int frames)
         {

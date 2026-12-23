@@ -73,7 +73,6 @@ namespace Boids.Boids
             // Neighbour sums read only the grid snapshot and write only their own slot, so they run in parallel and give
             // the same result on any thread count. Everything that draws random numbers stays in the sequential loop below.
             // Partitioner.Create refuses an empty range
-            float flockRadiusSq = _flockRadius * _flockRadius;
             if (count > 0)
             {
                 Parallel.ForEach(Partitioner.Create(0, count), range =>
@@ -82,7 +81,7 @@ namespace Boids.Boids
                     {
                         if (_reactions[i] != BoidReaction.Unaware) continue;
                         float separation = _boids[i].SeparationDistance();
-                        _sums[i] = _grid.Gather(i, flockRadiusSq, separation * separation);
+                        _sums[i] = _grid.Gather(i, separation * separation);
                     }
                 });
             }

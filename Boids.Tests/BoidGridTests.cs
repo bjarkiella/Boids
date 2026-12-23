@@ -8,8 +8,9 @@ namespace Boids.Tests
 {
     public class BoidGridTests
     {
-        private const float CellSize = 60f;
-        private const float RadiusSq = CellSize * CellSize;
+        // Also the cell width
+        private const float FlockRadius = 60f;
+        private const float RadiusSq = FlockRadius * FlockRadius;
         private const float CloseLenSq = 10f * 10f;
 
         [Fact]
@@ -24,7 +25,7 @@ namespace Boids.Tests
                     (new Vector2(170f, 100f), new Vector2(3f, 0f)));
             BoidGrid grid = Build(boids);
 
-            FlockSums sums = grid.Gather(0, RadiusSq, CloseLenSq);
+            FlockSums sums = grid.Gather(0, CloseLenSq);
 
             Assert.Equal(1, sums.Count);
             Assert.Equal(new Vector2(0f, 2f), sums.Align);
@@ -42,7 +43,7 @@ namespace Boids.Tests
                     (new Vector2(104f, 100f), new Vector2(1f, 0f)));
             BoidGrid grid = Build(boids);
 
-            FlockSums sums = grid.Gather(0, RadiusSq, CloseLenSq);
+            FlockSums sums = grid.Gather(0, CloseLenSq);
 
             // Offset (4, 0) pushes back by offset / distance^2 = (-0.25, 0)
             Assert.Equal(new Vector2(-0.25f, 0f), sums.Sep);
@@ -60,7 +61,7 @@ namespace Boids.Tests
             BoidGrid grid = Build(boids);
 
             grid.Exclude(1);
-            FlockSums sums = grid.Gather(0, RadiusSq, CloseLenSq);
+            FlockSums sums = grid.Gather(0, CloseLenSq);
 
             Assert.Equal(1, sums.Count);
             Assert.Equal(new Vector2(0f, 5f), sums.Align);
@@ -79,7 +80,7 @@ namespace Boids.Tests
             {
                 // Every 10th boid sits exactly on a cell corner
                 Vector2 position = i % 10 == 0
-                    ? new Vector2(random.Next(0, 22) * CellSize, random.Next(0, 13) * CellSize)
+                    ? new Vector2(random.Next(0, 22) * FlockRadius, random.Next(0, 13) * FlockRadius)
                     : new Vector2(Range(random, -20f, HeadlessRound.ArenaWidth + 20f), Range(random, -20f, HeadlessRound.ArenaHeight + 20f));
                 layout.Add((position, new Vector2(Range(random, -1f, 1f), Range(random, -1f, 1f))));
             }
@@ -88,7 +89,7 @@ namespace Boids.Tests
 
             for (int i = 0; i < boids.Count; i++)
             {
-                FlockSums sums = grid.Gather(i, RadiusSq, CloseLenSq);
+                FlockSums sums = grid.Gather(i, CloseLenSq);
 
                 int count = 0;
                 Vector2 align = Vector2.Zero, center = Vector2.Zero;
@@ -108,7 +109,7 @@ namespace Boids.Tests
         private static BoidGrid Build(List<BoidEntity> boids)
         {
             BoidGrid grid = new();
-            grid.Build(boids, CellSize, HeadlessRound.ArenaWidth, HeadlessRound.ArenaHeight);
+            grid.Build(boids, FlockRadius, HeadlessRound.ArenaWidth, HeadlessRound.ArenaHeight);
             return grid;
         }
 

@@ -9,8 +9,7 @@ namespace Boids.Boids
     internal readonly record struct FlockSums(Vector2 Align, Vector2 Center, Vector2 Sep, int Count);
 
     // Start-of-frame snapshot of the flock, bucketed into square cells so a boid looks for neighbours only in its own
-    // cell and the eight around it. Cells are at least as wide as the flock radius, so that 3x3 block holds every boid
-    // within the radius.
+    // cell and the eight around it. Cells are as wide as the flock radius, so that 3x3 block holds every boid within it.
     // Build copies positions and velocities into flat arrays sorted by cell (a counting sort), so the neighbour scan
     // reads contiguous memory instead of chasing BoidEntity objects. Gather reads only the snapshot: it is safe to call
     // from several threads at once, and every boid sees the same frame-start flock whatever order boids are processed in.
@@ -25,17 +24,19 @@ namespace Boids.Boids
         private Vector2[] _velocities = [];
         private bool[] _excluded = [];
         private float _cellSize = 1f;
+        private float _radiusSq = 1f;
         private int _columns = 1;
         private int _rows = 1;
 
-        internal void Build(IReadOnlyList<BoidEntity> boids, float cellSize, int width, int height)
+        internal void Build(IReadOnlyList<BoidEntity> boids, float flockRadius, int width, int height)
         {
-            if (!(cellSize > 0f))
-                throw new ArgumentOutOfRangeException(nameof(cellSize), cellSize, "Grid cell size must be positive");
+            if (!(flockRadius > 0f))
+                throw new ArgumentOutOfRangeException(nameof(flockRadius), flockRadius, "Flock radius must be positive");
 
-            _cellSize = cellSize;
-            _columns = Math.Max(1, (int)MathF.Ceiling(width / cellSize));
-            _rows = Math.Max(1, (int)MathF.Ceiling(height / cellSize));
+            _cellSize = flockRadius;
+            _radiusSq = flockRadius * flockRadius;
+            _columns = Math.Max(1, (int)MathF.Ceiling(width / _cellSize));
+            _rows = Math.Max(1, (int)MathF.Ceiling(height / _cellSize));
             int cellCount = _columns * _rows;
             int count = boids.Count;
 
@@ -76,7 +77,7 @@ namespace Boids.Boids
         // Leaves boid boidIndex out of every neighbourhood until the next Build
         internal void Exclude(int boidIndex) => _excluded[_slotOf[boidIndex]] = true;
 
-        internal FlockSums Gather(int boidIndex, float radiusSq, float closeLenSq)
+        internal FlockSums Gather(int boidIndex, float closeLenSq)
         {
             int self = _slotOf[boidIndex];
             Vector2 position = _positions[self];
@@ -101,7 +102,7 @@ namespace Boids.Boids
                     if (k == self || _excluded[k]) continue;
                     Vector2 distance = _positions[k] - position;
                     float distanceSq = distance.LengthSquared();
-                    if (distanceSq > radiusSq) continue;
+                    if (distanceSq > _radiusSq) continue;
                     BoidFlocking.GatherNeighbour(ref align, ref center, ref sep, distance, distanceSq, closeLenSq, _positions[k], _velocities[k]);
                     count++;
                 }

@@ -2,7 +2,7 @@ using System;
 
 namespace Boids.Agent
 {
-    // Limits for agent mode (docs/agent-mode.md). Flocking is O(n²), so frames per request and boid counts stay capped.
+    // Limits for agent mode (docs/agent-mode.md). Frames per request and boid counts stay capped so one request stays short.
     internal static class AgentConstants
     {
         // Raised when a command is added, so clients can tell what a build speaks
@@ -15,7 +15,7 @@ namespace Boids.Agent
         public const int MaxLineBytes = 64 * 1024;
         public const int MaxFramesPerRequest = 3600;
         public const int MaxKeysPerRequest = 16;
-        // The flocking target: Boids.Bench puts 5000 boids at about 7 ms per update. playtest/runner.py mirrors it.
+        // The flocking target: Boids.Bench keeps 5000 boids well inside a 60 fps frame. playtest/runner.py mirrors it.
         public const int MaxSimulationBoids = 5000;
         public const int MaxReproEntries = 100_000;
 

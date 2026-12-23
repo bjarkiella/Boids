@@ -53,18 +53,19 @@ namespace Boids.Boids
             CoheFactor = DefaultCoheFactor;
         }
 
+        // Undrawn, like BaseEntity.Radius
+        private static float BodyRadius(Animation boidAnimation) => MathF.Max(boidAnimation.FrameWidth / 2f, boidAnimation.FrameHeight / 2f);
+
         internal static float CalculateBoidVisionRadius(Animation boidAnimation)
         {
-            float radius = MathF.Max(boidAnimation.FrameWidth / 2f, boidAnimation.FrameHeight / 2f);
-            float visionRadius = radius * visionFactor;
+            float visionRadius = BodyRadius(boidAnimation) * visionFactor;
             float visionCap = MathF.Min(Constants.ActiveWidth, Constants.ActiveHeight) / 2f;
             return MathF.Min(visionRadius, visionCap);
         }
 
         internal static float CalculateFlockRadius(Animation boidAnimation)
         {
-            float radius = MathF.Max(boidAnimation.FrameWidth / 2f, boidAnimation.FrameHeight / 2f);
-            return MathF.Min(radius * flockRadiusFactor, CalculateBoidVisionRadius(boidAnimation));
+            return MathF.Min(BodyRadius(boidAnimation) * flockRadiusFactor, CalculateBoidVisionRadius(boidAnimation));
         }
 }
 }
