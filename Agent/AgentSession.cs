@@ -232,8 +232,6 @@ namespace Boids.Agent
         // A file-system failure is the client's problem and gets an error; anything else is a drawing bug and faults
         private void Screenshot(AgentCall call)
         {
-            static bool FileError(Exception ex) => ex is AgentProtocolException or System.IO.IOException or UnauthorizedAccessException;
-
             if (_screenshots >= AgentConstants.MaxScreenshots)
             {
                 call.Reply(Error($"agent mode takes at most {AgentConstants.MaxScreenshots} screenshot attempts per launch"));
@@ -254,7 +252,7 @@ namespace Boids.Agent
                     System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
                     game.SaveScreenshot(path);
                 }
-                catch (Exception ex) when (FileError(ex))
+                catch (Exception ex) when (ex is AgentProtocolException or System.IO.IOException or UnauthorizedAccessException)
                 {
                     error = ex.Message;
                 }
@@ -281,12 +279,13 @@ namespace Boids.Agent
             catch (Exception ex)
             {
                 bool assert = ex is InvariantViolationException;
-                _fault = new JsonObject { ["event"] = assert ? "assert" : "crash", ["msg"] = ex.Message, ["frame"] = failingFrame };
+                string eventName = assert ? "assert" : "crash";
+                _fault = new JsonObject { ["event"] = eventName, ["msg"] = ex.Message, ["frame"] = failingFrame };
 
                 JsonObject reply = new()
                 {
                     ["ok"] = false,
-                    ["event"] = assert ? "assert" : "crash",
+                    ["event"] = eventName,
                     ["msg"] = ex.Message,
                     ["seed"] = Seed,
                     ["frame"] = failingFrame,

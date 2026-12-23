@@ -13,8 +13,6 @@ namespace Boids.Tests
             return Directory.CreateDirectory(root).FullName;
         });
 
-        internal static string Root => _root.Value;
-
-        internal static string NewDir() => Directory.CreateDirectory(Path.Combine(Root, Guid.NewGuid().ToString("N"))).FullName;
+        internal static string NewDir() => Directory.CreateDirectory(Path.Combine(_root.Value, Guid.NewGuid().ToString("N"))).FullName;
     }
 }

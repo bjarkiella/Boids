@@ -166,15 +166,14 @@ namespace Boids.Agent
             internal bool Detail()
             {
                 if (!Take("detail", out JsonElement value, required: false)) return false;
-                return value.ValueKind == JsonValueKind.String ? value.GetString() switch
+                string detail = value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+                return detail switch
                 {
                     "full" => true,
                     "base" => false,
-                    _ => throw BadDetail(),
-                } : throw BadDetail();
+                    _ => throw new AgentProtocolException($"{Cmd} field 'detail' must be \"full\" or \"base\""),
+                };
             }
-
-            private AgentProtocolException BadDetail() => new($"{Cmd} field 'detail' must be \"full\" or \"base\"");
 
             internal int? Seed()
             {
