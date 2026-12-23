@@ -9,12 +9,12 @@ namespace Boids.Boids
         public const float visionFactor = 20f; // If this is below 20, then boids get stuck to walls, relats to wallProx and wallTurn 
         // Flocking neighbourhood in body radii. Kept apart from visionFactor, which also sets wall sensing and predator
         // sight: a 20-radius neighbourhood spans about a fifth of the arena, so each boid would check a fifth of the flock.
-        public const float flockRadiusFactor = 6f;
-        public const float drawScale = 2f;
+        public const float FlockRadiusFactor = 6f;
+        public const float DrawScale = 2f;
         // Separation starts this many drawn radii from a neighbour: at 1, a neighbour's centre reaching this boid's drawn rim.
         // The push is full strength as soon as one neighbour is inside, so 1.5 and up beats cohesion and the flocks
         // spread into an even sheet; the old range of one undrawn radius let sprites pile on top of each other.
-        public const float separationFactor = 1f;
+        public const float SeparationFactor = 1f;
         public const float boidMinFactor = 0f;
         public const float boidMaxFactor = 5f;
         public const float accFactor = 2f;
@@ -63,9 +63,8 @@ namespace Boids.Boids
             return MathF.Min(visionRadius, visionCap);
         }
 
-        internal static float CalculateFlockRadius(Animation boidAnimation)
-        {
-            return MathF.Min(BodyRadius(boidAnimation) * flockRadiusFactor, CalculateBoidVisionRadius(boidAnimation));
-        }
+        // Depends on the sprite only, not the arena: BoidManager keeps it for its lifetime while the window can resize,
+        // and BoidGrid needs it positive even when the window is shorter than the panel
+        internal static float CalculateFlockRadius(Animation boidAnimation) => BodyRadius(boidAnimation) * FlockRadiusFactor;
 }
 }

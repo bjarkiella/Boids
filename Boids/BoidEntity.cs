@@ -35,8 +35,8 @@ namespace Boids.Boids
         public readonly Animation _animation = boidAnimation;
 
         internal float BoidVisionRadius() => VisionRadius;
-        // Measured on the sprite as drawn, so boids push apart before their sprites overlap
-        internal float SeparationDistance() => Radius * BoidConstants.drawScale * BoidConstants.separationFactor;
+        // Measured on the sprite as drawn: the push starts once a neighbour's centre is within this boid's drawn radius
+        internal float SeparationDistance() => Radius * BoidConstants.DrawScale * BoidConstants.SeparationFactor;
         internal void ResetSpeedFactor() => SpeedFactor = 1f;
         internal void SteerFromEdge(BC.Edge? edge, float speedFactor = BoidConstants.speedDown)
         {
@@ -201,9 +201,9 @@ namespace Boids.Boids
         {
             Vector2 origin = new (_animation.FrameWidth/2f, _animation.FrameHeight/2f);
             if (Velocity.X >= 0)
-                sb.Draw(_animation.Texture, Position, _animation.CurrentFrame, Color.White, 0f, origin, BoidConstants.drawScale, SpriteEffects.None,0f);
+                sb.Draw(_animation.Texture, Position, _animation.CurrentFrame, Color.White, 0f, origin, BoidConstants.DrawScale, SpriteEffects.None,0f);
             else if (Velocity.X < 0)
-                sb.Draw(_animation.Texture, Position, _animation.CurrentFrame, Color.White, 0f, origin, BoidConstants.drawScale, SpriteEffects.FlipHorizontally,0f);
+                sb.Draw(_animation.Texture, Position, _animation.CurrentFrame, Color.White, 0f, origin, BoidConstants.DrawScale, SpriteEffects.FlipHorizontally,0f);
         }
 
     }

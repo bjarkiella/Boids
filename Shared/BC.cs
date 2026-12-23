@@ -23,11 +23,11 @@ namespace Boids.Shared
             return new Vector2(dx, dy);
         }
 
-        public const int EdgeCount = 4;
+        internal const int EdgeCount = 4;
 
         // Fills edgeList (EdgeCount long, indexed by Edge) with the distance from the entity's rim to each wall.
         // Callers pass a stackalloc span: this runs a few times per boid per frame.
-        public static void PosEdge(Vector2 position, float radius, Span<float> edgeList)
+        internal static void PosEdge(Vector2 position, float radius, Span<float> edgeList)
         {
             edgeList[(int) Edge.Left] = position.X - radius;
             edgeList[(int) Edge.Right] = Constants.ActiveWidth - radius - position.X;

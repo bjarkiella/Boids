@@ -207,7 +207,7 @@ namespace Boids.Agent
             });
         }
 
-        // Simulation's "+N" buttons add boids without limit; agent mode stops at AgentConstants.MaxSimulationBoids
+        // Simulation's "+N" buttons add boids without limit; agent mode stops at the count Boids.Bench shows fits a frame
         private string SimulationBoidCap(string target)
         {
             if (game.Mode != Game1.GameMode.Simulation || target.Length < 2 || target[0] != '+'

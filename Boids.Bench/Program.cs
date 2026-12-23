@@ -11,7 +11,7 @@ namespace Boids.Bench
     // Usage: dotnet run -c Release --project Boids.Bench [-- count1 count2 ...]
     internal static class Program
     {
-        private static readonly TimeSpan FrameTime = TimeSpan.FromTicks(TimeSpan.TicksPerSecond / 60);
+        private static readonly TimeSpan _frameTime = TimeSpan.FromTicks(TimeSpan.TicksPerSecond / 60);
         private const int WarmupFrames = 30;
         private const int MinFrames = 60;
         private const double MinSeconds = 3.0;
@@ -68,6 +68,6 @@ namespace Boids.Bench
             Console.WriteLine($"{count,7} {samples.Count,7} {mean,9:F2} {p50,8:F2} {p95,8:F2} {allocBytes / 1024.0 / samples.Count,15:F1}");
         }
 
-        private static void SetFrame(int frame) => Time.Update(new GameTime(FrameTime * frame, FrameTime));
+        private static void SetFrame(int frame) => Time.Update(new GameTime(_frameTime * frame, _frameTime));
     }
 }
