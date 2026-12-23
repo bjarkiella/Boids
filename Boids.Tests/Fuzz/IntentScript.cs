@@ -56,8 +56,8 @@ namespace Boids.Tests.Fuzz
         internal static List<Hold> Normalize(IReadOnlyList<Hold> script) => Take(script, int.MaxValue);
 
         // C# that pastes into a collection expression, one segment per line
-        internal static string Format(IReadOnlyList<Hold> script, string indent = "    ") =>
-            string.Join("," + Environment.NewLine, script.Select(h => indent + h));
+        internal static string Format(IReadOnlyList<Hold> script) =>
+            string.Join("," + Environment.NewLine, script.Select(h => $"    {h}"));
 
         private static bool SameKeys(Hold a, Hold b) => a.Held.Order().SequenceEqual(b.Held.Order());
     }

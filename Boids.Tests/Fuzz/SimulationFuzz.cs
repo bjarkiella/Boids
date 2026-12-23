@@ -29,6 +29,8 @@ namespace Boids.Tests.Fuzz
     {
         private static readonly TimeSpan _frameTime = HeadlessRound.FrameTime;
         private static readonly int[] _buttons = [1, 10, 100, -1, -10, -100];
+        private const float SpeedSliderMin = 50f;  // SimUI's min and max speed sliders
+        private const float SpeedSliderMax = 400f;
         private const int MaxBoids = 200; // flocking is O(n²); keep the run quick
 
         internal static SimulationFailure Run(int seed, int frames)
@@ -64,7 +66,7 @@ namespace Boids.Tests.Fuzz
 
         internal static void AssertClean(int seed, int frames)
         {
-            using GameStatics _ = new();
+            using RestoreStatics _ = new();
             SimulationFailure failure = Run(seed, frames);
             Assert.True(failure is null, failure?.ToString());
         }
@@ -77,8 +79,8 @@ namespace Boids.Tests.Fuzz
             if (slider is -1 or 0) BoidConstants.CoheFactor = Value(BoidConstants.boidMinFactor, BoidConstants.boidMaxFactor);
             if (slider is -1 or 1) BoidConstants.SepFactor = Value(BoidConstants.boidMinFactor, BoidConstants.boidMaxFactor);
             if (slider is -1 or 2) BoidConstants.AlignFactor = Value(BoidConstants.boidMinFactor, BoidConstants.boidMaxFactor);
-            if (slider is -1 or 3) BoidConstants.MinSpeed = Value(50f, 400f);
-            if (slider is -1 or 4) BoidConstants.MaxSpeed = Value(50f, 400f);
+            if (slider is -1 or 3) BoidConstants.MinSpeed = Value(SpeedSliderMin, SpeedSliderMax);
+            if (slider is -1 or 4) BoidConstants.MaxSpeed = Value(SpeedSliderMin, SpeedSliderMax);
             log.Add($"frame {frame}: cohesion {BoidConstants.CoheFactor}, separation {BoidConstants.SepFactor}, " +
                     $"alignment {BoidConstants.AlignFactor}, speed {BoidConstants.MinSpeed}..{BoidConstants.MaxSpeed}");
         }

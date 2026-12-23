@@ -10,7 +10,7 @@ namespace Boids.Tests.Fuzz
         [Fact]
         public void RandomPlayerModeKeysKeepTheInvariants()
         {
-            using GameStatics _ = new();
+            using RestoreStatics _ = new();
             List<FuzzFailure> failures = [];
             foreach (int seed in FuzzBudget.Seeds)
             {
@@ -26,7 +26,7 @@ namespace Boids.Tests.Fuzz
         [Fact]
         public void RandomSimulationPanelUseKeepsTheInvariants()
         {
-            using GameStatics _ = new();
+            using RestoreStatics _ = new();
             List<SimulationFailure> failures = [.. FuzzBudget.Seeds
                 .Select(seed => SimulationFuzz.Run(seed, FuzzBudget.SimulationFrames))
                 .Where(f => f != null)];

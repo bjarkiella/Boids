@@ -3,11 +3,11 @@ using Microsoft.Xna.Framework;
 using Boids.Boids;
 using Boids.Shared;
 
-namespace Boids.Tests.Fuzz
+namespace Boids.Tests
 {
-    // Saves the process-wide settings a fuzz run changes and puts them back on Dispose.
+    // Saves the process-wide settings a test changes and puts them back on Dispose.
     // The Utils random stream can't be read back; every test that needs it seeds it first.
-    internal sealed class GameStatics : IDisposable
+    internal sealed class RestoreStatics : IDisposable
     {
         private readonly int _sWidth = Constants.SWidth;
         private readonly int _sHeight = Constants.SHeight;

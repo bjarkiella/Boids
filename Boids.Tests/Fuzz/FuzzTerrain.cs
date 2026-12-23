@@ -17,15 +17,16 @@ namespace Boids.Tests.Fuzz
         // Like the game's tree line along the bottom edge, with a cloud dipping into it
         internal static readonly FuzzTerrain TreeLine = new(nameof(TreeLine),
                 [new(300, 500, 400, 120)],
-                [new(0, 560, 1280, 160)]);
+                [new(0, 560, HeadlessRound.ArenaWidth, 160)]);
 
         // The player starts inside trees, so its first sprints are refused
         internal static readonly FuzzTerrain StartInTrees = new(nameof(StartInTrees),
                 [new(560, 280, 160, 160)],
                 [new(540, 260, 200, 200)]);
 
-        // One cloud over the whole arena
-        internal static readonly FuzzTerrain Overcast = new(nameof(Overcast), [new(0, 0, 1280, 720)], []);
+        internal static readonly FuzzTerrain Overcast = new(nameof(Overcast),
+                [new(0, 0, HeadlessRound.ArenaWidth, HeadlessRound.ArenaHeight)],
+                []);
 
         internal static readonly FuzzTerrain[] All = [None, CloudAndTree, ManyClouds, TreeLine, StartInTrees, Overcast];
 

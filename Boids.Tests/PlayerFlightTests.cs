@@ -8,9 +8,12 @@ namespace Boids.Tests
 {
     // Flight runs at 1/60 s per frame in the 1280x720 Player arena. Move flags are strings because a public
     // test method cannot take the internal enum.
-    public class PlayerFlightTests
+    public class PlayerFlightTests : IDisposable
     {
         private const float Radius = 14f; // the player sprite is 28x25
+        private readonly RestoreStatics _statics = new(); // xUnit builds and disposes the class per test
+
+        public void Dispose() => _statics.Dispose();
         private static readonly TerrainContact _open = new(InCloud: false, InTrees: false);
         private static readonly TerrainContact _trees = new(InCloud: false, InTrees: true);
 

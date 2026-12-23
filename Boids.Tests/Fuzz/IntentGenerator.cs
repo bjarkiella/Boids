@@ -5,9 +5,9 @@ using Microsoft.Xna.Framework.Input;
 namespace Boids.Tests.Fuzz
 {
     // Seeded key scripts for the Player-mode fuzz. Uses its own Random, so the game's Utils stream stays the same.
-    // Plain random keys rarely leave the player still for long, so a fifth of the segments build the
-    // pattern behind long-idle bugs: a full sprint, an idle of 12-20 s while drag runs the velocity down
-    // toward zero, then another sprint.
+    // Plain random keys rarely leave the player still for long, so a fifth of the segments are an idle of
+    // 12-20 s, while drag runs the velocity down toward zero, followed by a sprint. Mixed with the full
+    // sprints elsewhere in the script, they reach bugs that need a sprint after a long idle.
     internal static class IntentGenerator
     {
         private static readonly Keys[] _arrows = [Keys.Up, Keys.Down, Keys.Left, Keys.Right];

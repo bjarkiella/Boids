@@ -47,7 +47,7 @@ namespace Boids.Tests.Fuzz
 
         internal static void AssertClean(int seed, FuzzTerrain terrain, int boids, IReadOnlyList<Hold> script)
         {
-            using GameStatics _ = new();
+            using RestoreStatics _ = new();
             FuzzFailure failure = Run(seed, terrain, boids, script);
             Assert.True(failure is null, failure?.ToString());
         }

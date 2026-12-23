@@ -11,6 +11,8 @@ namespace Boids.Tests
     // Builds and steps a Player-mode round without a window, at a fixed 1/60 s per frame.
     internal static class HeadlessRound
     {
+        internal const int ArenaWidth = 1280;
+        internal const int ArenaHeight = 720;
         internal static readonly TimeSpan FrameTime = TimeSpan.FromTicks(TimeSpan.TicksPerSecond / 60);
 
         internal static readonly List<Rectangle> Clouds = [new Rectangle(200, 100, 300, 150)];
@@ -29,8 +31,8 @@ namespace Boids.Tests
         // A 1280x720 window with a bottom panel (Simulation mode: Constants.DefaultPanelHeight)
         internal static void UseArena(int panelHeight)
         {
-            Constants.SWidth = 1280;
-            Constants.SHeight = 720;
+            Constants.SWidth = ArenaWidth;
+            Constants.SHeight = ArenaHeight;
             Constants.PWidth = Constants.SWidth;
             Constants.PHeight = panelHeight;
             Invariants.Strict = true;
