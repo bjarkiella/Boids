@@ -61,7 +61,7 @@ namespace Boids.Agent
             {
                 try
                 {
-                    Write(client.GetStream(), AgentSession.Error("another agent client is connected; one client at a time").ToJsonString());
+                    Write(client.GetStream(), AgentProtocol.Serialize(AgentSession.Error("another agent client is connected; one client at a time")));
                 }
                 catch (Exception ex) when (ex is SocketException or System.IO.IOException) { }
             }
@@ -78,7 +78,7 @@ namespace Boids.Agent
                 {
                     if (line.TooLong)
                     {
-                        Write(stream, AgentSession.Error($"request line longer than {AgentConstants.MaxLineBytes} bytes").ToJsonString());
+                        Write(stream, AgentProtocol.Serialize(AgentSession.Error($"request line longer than {AgentConstants.MaxLineBytes} bytes")));
                         continue;
                     }
                     if (string.IsNullOrWhiteSpace(line.Text)) continue;
@@ -90,7 +90,7 @@ namespace Boids.Agent
                     }
                     catch (AgentProtocolException ex)
                     {
-                        Write(stream, AgentSession.Error(ex.Message).ToJsonString());
+                        Write(stream, AgentProtocol.Serialize(AgentSession.Error(ex.Message)));
                         continue;
                     }
 

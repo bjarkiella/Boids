@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Text;
+using System.Text.Json.Nodes;
 using Microsoft.Xna.Framework.Input;
 using Xunit;
 using Boids.Agent;
@@ -62,6 +63,14 @@ namespace Boids.Tests
         {
             AgentProtocolException ex = Assert.Throws<AgentProtocolException>(() => AgentProtocol.Parse(line));
             Assert.Contains(reason, ex.Message);
+        }
+
+        [Fact]
+        public void AReplyIsOneLineWithReadableText()
+        {
+            JsonObject reply = new() { ["text"] = "+10", ["stack"] = "at A\nat B", ["msg"] = "{X:∞}" };
+
+            Assert.Equal("""{"text":"+10","stack":"at A\nat B","msg":"{X:∞}"}""", AgentProtocol.Serialize(reply));
         }
 
         [Theory]

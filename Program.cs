@@ -1,4 +1,5 @@
 using System;
+using System.Net.Sockets;
 
 using Boids.Agent;
 
@@ -21,8 +22,19 @@ namespace Boids
                 return 2;
             }
 
-            using var game = new Game1(options);
-            game.Run();
+            Game1 game;
+            try
+            {
+                game = new Game1(options);
+            }
+            catch (SocketException ex)
+            {
+                Console.Error.WriteLine($"Boids: cannot listen on 127.0.0.1:{options.Port}: {ex.Message}");
+                return 3;
+            }
+
+            using (game)
+                game.Run();
             return 0;
         }
     }

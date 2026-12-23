@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.Xna.Framework.Input;
 
 namespace Boids.Agent
@@ -28,7 +30,13 @@ namespace Boids.Agent
 
         private static readonly JsonDocumentOptions _jsonOptions = new() { MaxDepth = 4 };
 
+        // Replies are never embedded in HTML, so keep "+10" and "∞" readable instead of \u-escaping them
+        private static readonly JsonSerializerOptions _replyOptions = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
         internal static string CommandName(AgentCommand command) => command.ToString().ToLowerInvariant();
+
+        // One reply line: compact JSON, so it never contains a newline
+        internal static string Serialize(JsonObject reply) => reply.ToJsonString(_replyOptions);
 
         internal static AgentRequest Parse(string line)
         {

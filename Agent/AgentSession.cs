@@ -19,7 +19,7 @@ namespace Boids.Agent
         internal AgentRequest Request { get; } = request;
         internal Task<string> Response => _response.Task;
 
-        internal void Reply(JsonObject reply) => _response.TrySetResult(reply.ToJsonString());
+        internal void Reply(JsonObject reply) => _response.TrySetResult(AgentProtocol.Serialize(reply));
     }
 
     // The agent-mode rules: which commands run, how frames advance, repro recording and the faulted state.
