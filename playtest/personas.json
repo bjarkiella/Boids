@@ -20,8 +20,8 @@
     "moves": ["sprint_dash", "sprint_and_eat", "idle_then_sprint", "sprint_stop_sprint", "wait", "chase_nearest"]
   },
   "menu-masher": {
-    "description": "Menu-masher: pokes at every screen. It opens Simulation mode and clicks the add and remove buttons, opens Options, starts rounds, presses Escape in the middle of a run, and restarts often. It rarely plays a round for long.",
+    "description": "Menu-masher: pokes at every screen. It adds and removes boids in Simulation, tries sliders in Simulation and Options when available, starts rounds, presses Escape in the middle of a run, and restarts often. It rarely plays a round for long.",
     "start": "None",
-    "moves": ["start_player", "open_simulation", "open_options", "options_back", "sim_add_boids", "sim_remove_boids", "sim_watch", "escape_to_menu", "escape_mid_run", "restart_round", "restart_into_simulation", "wander", "sprint_dash"]
+    "moves": ["start_player", "open_simulation", "open_options", "options_back", "sim_add_boids", "sim_remove_boids", "sim_watch", "sim_set_slider", "options_set_volume", "escape_to_menu", "escape_mid_run", "restart_round", "restart_into_simulation", "wander", "sprint_dash"]
   }
 }

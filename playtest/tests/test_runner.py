@@ -1,6 +1,7 @@
+import random
 import unittest
 
-from playtest import runner
+from playtest import brains, personas, runner
 
 
 class NullLog:
@@ -15,6 +16,60 @@ def player_state(count=150, eaten=0, x=640, y=360, opacity=1):
     return {"mode": "Player", "frame": 1, "arena": {"w": 1280, "h": 720},
             "player": {"x": x, "y": y, "vx": 0, "vy": 0, "opacity": opacity},
             "boids": {"count": count, "eatenTotal": eaten}}
+
+
+class SliderMoves(unittest.TestCase):
+    def play(self, mode, version, sliders, errors=0):
+        class Game:
+            hello = {} if version is None else {"version": version}
+            commands = []
+
+            def request(self, cmd):
+                if len(self.commands) >= 10:
+                    raise AssertionError("the move never spent its one-frame budget")
+                self.commands.append(cmd)
+                if cmd["cmd"] == "ui":
+                    return {"ok": False, "error": "read refused"} if sliders is None else {"ok": True, "sliders": sliders}
+                return {"ok": True, "mode": mode}
+
+        class Brain:
+            name = "test"
+
+            def decide(self, persona, choices, situation):
+                preferred = ("sim_set_slider", "options_set_volume", "sim_remove_boids", "options_back")
+                return brains.Decision(move=next(m for m in preferred if m in choices), source="test")
+
+        game = Game()
+        result = runner.play(game, personas.load()["menu-masher"], 1, Brain(), random.Random(1), 1, NullLog())
+        self.assertEqual("time", result["outcome"])
+        self.assertEqual(errors, result["errors"])
+        return [c for c in game.commands if c["cmd"] in {"ui", "slider"} or c.get("target") == "OK"]
+
+    def test_only_protocol_2_and_later_offer_slider_moves(self):
+        for version in (None, 1, 2, 3):
+            with self.subTest(version=version):
+                cmds = self.play("Simulation", version, [{"name": "Cohesion", "min": 2, "max": 7, "value": 2}])
+                self.assertEqual(cmds, [] if version in (None, 1) else [
+                    {"cmd": "ui"}, {"cmd": "slider", "name": "Cohesion", "value": 7},
+                ])
+
+    def test_volume_uses_the_other_endpoint_then_dismisses_the_popup(self):
+        self.assertEqual(self.play("Options", 2, [{"name": "Sound Effects", "min": 10, "max": 90, "value": 90}]), [
+            {"cmd": "ui"}, {"cmd": "slider", "name": "Sound Effects", "value": 10}, {"cmd": "click", "target": "OK"},
+        ])
+
+    def test_no_slider_with_room_to_move_still_spends_a_frame(self):
+        self.assertEqual(self.play("Options", 2, [
+            {"name": "Music", "min": 50, "max": 50, "value": 50},
+            {"name": "Unrelated slider", "min": 0, "max": 100, "value": 50},
+        ]), [{"cmd": "ui"}])
+
+    def test_refused_ui_read_counts_an_error_without_sending_a_slider_command(self):
+        self.assertEqual(self.play("Options", 2, None, errors=1), [{"cmd": "ui"}])
+
+    def test_log_keeps_the_slider_read_back_instead_of_only_the_request(self):
+        reply = {"ok": True, "mode": "Options", "name": "Music", "value": 50}
+        self.assertEqual(runner.digest(reply), reply)
 
 
 class Seeds(unittest.TestCase):

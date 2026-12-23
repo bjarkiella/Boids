@@ -1,7 +1,7 @@
 """Macro moves: a named intent ("hide_in_cloud") turned into one or a few long agent-mode commands, in code.
 
-A macro is a pure function of the latest `state detail:"full"` reply and a seeded random stream, so the same
-state and seed give the same commands. Brains pick macro names; the runner sends the commands, then reads the
+A macro uses the latest `state detail:"full"` reply, the `ui` reply for slider moves, and a seeded random
+stream, so the same replies and seed give the same commands. Brains pick macro names; the runner sends the commands, then reads the
 state again. Positions: player and boids are centres, clouds and trees are top-left rectangles, y grows down.
 """
 
@@ -322,6 +322,25 @@ def m_sim_watch(view, rng, ctx):
     return [{"cmd": "ui"}, step(rng.randint(60, 240))]
 
 
+def m_move_slider(view, rng, ctx):
+    options = view.mode == "Options"
+    targets = []
+    for slider in ctx.get("sliders", []):
+        name = slider.get("name")
+        if not name or (options and name not in {"Music", "Sound Effects"}):
+            continue
+        lo, hi, value = (num(slider.get(k), float("nan")) for k in ("min", "max", "value"))
+        if lo < hi and lo <= value <= hi:
+            targets.append((name, [edge for edge in (lo, hi) if edge != value]))
+    cmds = []
+    if targets:
+        name, values = rng.choice(targets)
+        cmds.append({"cmd": "slider", "name": name, "value": rng.choice(values)})
+        if options:
+            cmds.append(click("OK"))  # Changing volume opens a popup and resets the slider.
+    return [*cmds, step(rng.randint(10, 60))]
+
+
 def m_open_options(view, rng, ctx):
     return [click("Options"), {"cmd": "ui"}, step(rng.randint(1, 20))]
 
@@ -342,11 +361,12 @@ WORLD = frozenset({"Player", "Simulation", "Options"})
 
 
 class Macro:
-    def __init__(self, name, modes, description, build):
+    def __init__(self, name, modes, description, build, *, slider_move=False):
         self.name = name
         self.modes = modes
         self.description = description
         self.build = build
+        self.slider_move = slider_move
 
     def commands(self, view, rng, ctx=None):
         return self.build(view, rng, ctx or {})
@@ -378,6 +398,10 @@ MACROS = {m.name: m for m in [
     Macro("sim_add_boids", SIM, "Click one of the +1/+10/+100 buttons in Simulation mode", m_sim_add_boids),
     Macro("sim_remove_boids", SIM, "Click one of the -1/-10/-100 buttons in Simulation mode", m_sim_remove_boids),
     Macro("sim_watch", SIM, "Read the Simulation sliders and watch the flock for a few seconds", m_sim_watch),
+    Macro("sim_set_slider", SIM, "Set a Simulation slider to one end of its range and watch the flock",
+          m_move_slider, slider_move=True),
+    Macro("options_set_volume", OPTIONS, "Change Music or Sound Effects volume and dismiss the popup",
+          m_move_slider, slider_move=True),
     Macro("options_back", OPTIONS, "Click Back on the Options screen", m_options_back),
 ]}
 
@@ -385,6 +409,7 @@ MACROS = {m.name: m for m in [
 MODE_DEFAULT = {"None": "start_player", "Simulation": "escape_to_menu", "Options": "options_back", "Player": "wait"}
 
 
-def candidates(move_set, mode):
-    moves = [m for m in move_set if m in MACROS and mode in MACROS[m].modes]
+def candidates(move_set, mode, protocol_version=1):
+    moves = [m for m in move_set if m in MACROS and mode in MACROS[m].modes
+             and (protocol_version >= 2 or not MACROS[m].slider_move)]
     return moves or [MODE_DEFAULT.get(mode, "escape_to_menu")]

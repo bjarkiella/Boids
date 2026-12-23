@@ -39,13 +39,13 @@ The launcher always stops its games, through the with-block exit, an atexit hook
 | glutton | chases and spams eat |
 | wall-hugger | edges and corners |
 | speedrunner | sprints, including after long idles and right after a sprint ends |
-| menu-masher | menus, Simulation `+N`/`-N`, Options, Escape mid-run, restarts |
+| menu-masher | menus, Simulation `+N`/`-N` and sliders, Options volume, Escape mid-run, restarts |
 
 `macros.py` holds the moves. Each one is a pure function of the latest `state detail:"full"` and a seeded random stream, and it returns one or a few long `hold`/`step`/`click` commands. The helpers (nearest cloud, tree, boid, wall, flock centre by greedy clustering, direction to keys) are on `View`. Each move lists the modes it works in. A persona with no move for the current mode (it pressed Escape, say) gets the mode's default from `MODE_DEFAULT`.
 
 To add a move, write `m_<name>`, register it in `MACROS` with its modes and a one-line description, and list it under a persona. Jev sees that description as the option's meaning, so make it say what the move does.
 
-Input facts the moves rely on: sprint (LeftShift) and eat (Space) fire on a key's down edge. Moves put them in `pressFirst`, so each command is a fresh press. A hold with `pressFirst` runs at least 2 frames, so the key is up again before the next command presses it. Agent mode cannot move the Simulation and Options sliders (Gum reads the real mouse), so `sim_watch` and `open_options` only read them through `ui`.
+Input facts the moves rely on: sprint (LeftShift) and eat (Space) fire on a key's down edge. Moves put them in `pressFirst`, so each command is a fresh press. A hold with `pressFirst` runs at least 2 frames, so the key is up again before the next command presses it. On protocol 2 or later, the menu-masher can set Simulation and Options volume sliders. It reads `ui` before each slider move, picks an endpoint other than the current value, then dismisses the Options volume popup with `OK`. Older builds only read the controls.
 
 ## Brains
 

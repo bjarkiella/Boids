@@ -51,6 +51,10 @@ def digest(reply):
         d["player"] = {k: p.get(k) for k in ("x", "y", "flight", "opacity", "inCloud", "inTrees")}
     if "buttons" in reply:
         d["buttons"] = [b.get("text") for b in reply["buttons"]]
+    if "sliders" in reply:
+        d["sliders"] = reply["sliders"]
+    if "name" in reply and "value" in reply:
+        d.update(name=reply["name"], value=reply["value"])
     return d
 
 
@@ -219,13 +223,22 @@ def play(game, persona, seed, brain, rng, frame_budget, log, max_seconds=900.0):
             if view.mode == "Player" and view.boid_count == 0:
                 return finish("cleared")
 
-            cands = candidates(persona.moves, view.mode)
+            cands = candidates(persona.moves, view.mode, game.hello.get("version", 1))
             decision = brain.decide(persona, cands, situation(view, ctx))
             moves[decision.move] += 1
             sources[decision["source"]] += 1
             log.write("decision", frame=st.get("frame"), mode=view.mode, candidates=cands, **decision)
 
-            for cmd in clip_to_budget(MACROS[decision.move].commands(view, rng), ctx.remaining):
+            macro = MACROS[decision.move]
+            ui = {}
+            if macro.slider_move:
+                ui_cmd = {"cmd": "ui"}
+                ui = send(ui_cmd)
+                checks.on_reply(ui_cmd, ui, view)
+                if ui.get("ok") is not True:
+                    result["errors"] += 1
+                    ui = {}
+            for cmd in clip_to_budget(macro.commands(view, rng, ui), ctx.remaining):
                 reply = send(cmd)
                 if faults.is_fault(reply):
                     if cmd["cmd"] in ("hold", "step"):
