@@ -45,22 +45,22 @@ The launcher always stops its games, through the with-block exit, an atexit hook
 
 To add a move, write `m_<name>`, register it in `MACROS` with its modes and a one-line description, and list it under a persona. Jev sees that description as the option's meaning, so make it say what the move does.
 
-Input facts the moves rely on: sprint (LeftShift) and eat (Space) fire on a key's down edge. Moves put them in `pressFirst`, so each command is a fresh press. Agent mode cannot move the Simulation and Options sliders (Gum reads the real mouse), so `sim_watch` and `open_options` only read them through `ui`.
+Input facts the moves rely on: sprint (LeftShift) and eat (Space) fire on a key's down edge. Moves put them in `pressFirst`, so each command is a fresh press. A hold with `pressFirst` runs at least 2 frames, so the key is up again before the next command presses it. Agent mode cannot move the Simulation and Options sliders (Gum reads the real mouse), so `sim_watch` and `open_options` only read them through `ui`.
 
 ## Brains
 
 - `random`: seeded per persona and seed (`brain:<persona>:<seed>`). It picks uniformly from the moves that fit the current mode.
 - `jev`: one TypeSafe System One Choice question, `next_move`, per decision ([API](https://docs.typesafe.ai/api), [Choice](https://docs.typesafe.ai/primitives/choice)). The state holds the persona's name and goal plus a compact situation: the player (position, flight, opacity, inCloud, inTrees, nearest wall), dx/dy/distance to the nearest cloud, tree, boid and flock (with its size), the boids left and fleeing, eatenTotal, the time played and left, `sprintReady`, and the last four moves with the boids eaten during each. The criteria are the moves that fit the current mode, with their descriptions. A single fitting move needs no request (`forced`).
   The brain falls back to random, and logs the reason, in these cases. `low_confidence`: below `--min-confidence`, default 0.25; the log keeps what Jev picked. `http`, `network`, `bad_response`: an error or an answer that is not an option. `cap`: a request cap was reached. `disabled`: a 401 or 403 turns Jev off for the rest of the batch. A 429 or 529 is retried once.
-- `--judge` (any brain): after each run, one request asks a difficulty Score (0 trivial .. 3 hopeless, against the persona's goal) and a `stalled` Noul over the run summary: outcome, boids eaten after each 10 s, moves used, screens visited.
+- `--judge` (any brain): after each run, one request asks a difficulty Score (0 trivial .. 3 hopeless, against the persona's goal) and a `stalled` Noul over the run summary: outcome, boids eaten after each 10 s, moves used, screens visited. It uses one of the run's `--jev-max-per-run` requests, kept back from the move decisions.
 
-The key is read from `TYPESAFE_API_KEY` and lives only in the client's Authorization header. Every log line, report and issue body also goes through `jev.redact`.
+The key is read from `TYPESAFE_API_KEY` and lives only in the client's Authorization header. Game processes start without it in their environment. Every log line, `summary.json`, report, issue title and issue body also goes through `jev.redact`.
 
 ## Costs and caps
 
 | Flag | Default | Meaning |
 |---|---|---|
-| `--jev-max-per-run` | 120 | Jev requests per run; the rest of the run is random |
+| `--jev-max-per-run` | 120 | Jev requests per run, judge included; the rest of the run is random |
 | `--jev-max-per-batch` | 300 | Jev requests for the whole batch, shared by all runs (judge requests count too) |
 | `--min-confidence` | 0.25 | below it, fall back to random |
 | `--jev-timeout` | 15 s | per HTTP request |
@@ -73,9 +73,11 @@ A reply with `ok:false` and `event` `assert` or `crash` ends the run. Then:
 
 1. **Stack hash** (`faults.py`). The hash covers the event, the exception type, the invariant rule and the top 5 frames. The rule comes from `Invariant violated: <rule>: <detail>`; the detail is dropped because it holds this occurrence's numbers. A crash uses its message with numbers removed instead. Frames are bare method names: no parameters, files, line numbers, IL offsets or compiler ordinals such as `b__12_0`. The hash is `robo-` plus 16 hex digits of SHA-256.
 2. **Batch dedupe**. One group per hash. Its repro is saved as `faults/<hash>.jsonl`.
-3. **Replay**. The group's `repro` is sent to a new game process. It counts as reproduced only if it faults again with the same hash. Otherwise the report lists it as `flaky` and nothing is filed.
+3. **Replay**. The group's repro is sent to a new game process. It counts as reproduced only if it faults again with the same hash. Up to 3 runs of a hash are tried in turn, and the issue shows the repro that worked. If none reproduces, the report lists the fault as `flaky` and nothing is filed.
 4. **GitHub dedupe** against open issues labelled `robo-reported` whose body holds the hash. This runs `gh issue list --repo bjarkiella/Boids --state open --label robo-reported --search <hash>`, then a plain labelled listing, because search misses issues filed seconds earlier. A match is reported as `existing #N`.
-5. **File**. `gh issue create` with the label, which is created if it is missing. The title is `[robo] <rule>`. The body holds the message, seed, failing frame, persona, brain, `git rev-parse HEAD`, the repro as JSONL (gzipped and base64-encoded past 30 000 characters), the replay commands and the stack. The repo is public, so source paths are rewritten to `<repo>/...`. `--no-file` prints the issue instead.
+5. **File**. `gh issue create` with the label, which is created if it is missing. The title is `[robo] <rule>`. The body holds the message, seed, failing frame, persona, brain, `git rev-parse HEAD`, the repro as JSONL (gzipped and base64-encoded past 30 000 characters), the replay commands and the stack. The repo is public, so source paths are rewritten to `<repo>/...`. `--no-file` prints the issue instead, and still prints it when `gh` is missing or not logged in.
+
+Two batches running at the same moment can both miss each other's new issue and file it twice: lookup and create are not atomic across processes.
 
 Agent mode has no test-only fault hook. `tests/fake_game.py` stands in for the game: `--fault-at F` asserts at frame F, and `--flaky-marker PATH` asserts only once. `--game-cmd` swaps it in to try the whole path without the game:
 
