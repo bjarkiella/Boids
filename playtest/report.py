@@ -123,7 +123,8 @@ def render(summary):
     if jev and (jev["requests"] or cfg["brain"] == "jev"):
         lines += ["", "## Jev", "",
                   f"- Requests: {jev['requests']} (caps: {cfg.get('jevMaxPerRun')} per run, {cfg.get('jevMaxPerBatch')} per batch)",
-                  f"- Answers used or below threshold: {jev['answers']}; fallbacks to random: "
+                  f"- Move answers: {jev['answers']}, of which {jev['fallbacks'].get('low_confidence', 0)} fell below the "
+                  f"threshold. Fallbacks to random by reason: "
                   f"{', '.join(f'{k} {v}' for k, v in jev['fallbacks'].items()) or 'none'}",
                   f"- Mean confidence: {_fmt(jev.get('meanConfidence'), 3)} (threshold {cfg.get('minConfidence')}); "
                   f"bands {jev.get('confidenceBands')}",
