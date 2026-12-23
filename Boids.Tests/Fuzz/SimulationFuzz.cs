@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using Microsoft.Xna.Framework;
+using Xunit;
 using Boids.Boids;
 using Boids.Shared;
 
@@ -70,7 +71,7 @@ namespace Boids.Tests.Fuzz
         {
             using GameStatics _ = new();
             SimulationFailure failure = Run(seed, frames);
-            Xunit.Assert.True(failure is null, failure?.ToString());
+            Assert.True(failure is null, failure?.ToString());
         }
 
         // SimUI: cohesion, separation, alignment 0..5; min and max speed 50..400, set apart, so min can pass max

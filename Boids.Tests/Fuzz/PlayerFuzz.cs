@@ -100,8 +100,10 @@ namespace Boids.Tests.Fuzz
                         }
 
                 for (int i = 0; i < best.Script.Count; i++)
-                    for (int k = best.Script[i].Held.Length - 1; i < best.Script.Count && k >= 0 && k < best.Script[i].Held.Length; k--)
+                    for (int k = best.Script[i].Held.Length - 1; k >= 0; k--)
                     {
+                        // A kept candidate can end the script early or merge segments
+                        if (i >= best.Script.Count || k >= best.Script[i].Held.Length) break;
                         List<Hold> candidate = [.. best.Script];
                         candidate[i] = candidate[i] with { Held = [.. candidate[i].Held.Where((_, j) => j != k)] };
                         if (Try(candidate)) progress = true;
