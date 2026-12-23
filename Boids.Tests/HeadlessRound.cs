@@ -24,12 +24,15 @@ namespace Boids.Tests
         }
 
         // The 1280x720 Player-mode arena (no panel), strict invariants and a 1/60 s frame
-        internal static void UsePlayerArena()
+        internal static void UsePlayerArena() => UseArena(panelHeight: 0);
+
+        // A 1280x720 window with a bottom panel (Simulation mode: Constants.DefaultPanelHeight)
+        internal static void UseArena(int panelHeight)
         {
             Constants.SWidth = 1280;
             Constants.SHeight = 720;
             Constants.PWidth = Constants.SWidth;
-            Constants.PHeight = 0;
+            Constants.PHeight = panelHeight;
             Invariants.Strict = true;
             Time.Update(new GameTime(TimeSpan.Zero, FrameTime));
         }

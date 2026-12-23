@@ -33,18 +33,13 @@ namespace Boids.Tests.Fuzz
 
         internal static SimulationFailure Run(int seed, int frames)
         {
-            Constants.SWidth = 1280;
-            Constants.SHeight = 720;
-            Constants.PWidth = Constants.SWidth;
-            Constants.PHeight = Constants.DefaultPanelHeight;
-            Invariants.Strict = true;
+            HeadlessRound.UseArena(Constants.DefaultPanelHeight);
             Utils.Seed(seed);
             Random rng = new(seed);
             List<string> log = [];
             int frame = 0;
             try
             {
-                Time.Update(new GameTime(TimeSpan.Zero, _frameTime));
                 BoidManager boids = new(BoidResources.Headless());
                 Tune(rng, log, frame, all: true);
                 Press(boids, rng.Next(0, 151), log, frame);
