@@ -11,27 +11,35 @@ namespace Boids.Tests
     // Builds and steps a Player-mode round without a window, at a fixed 1/60 s per frame.
     internal static class HeadlessRound
     {
-        private static readonly TimeSpan _frameTime = TimeSpan.FromTicks(TimeSpan.TicksPerSecond / 60);
+        internal static readonly TimeSpan FrameTime = TimeSpan.FromTicks(TimeSpan.TicksPerSecond / 60);
 
         internal static readonly List<Rectangle> Clouds = [new Rectangle(200, 100, 300, 150)];
         internal static readonly List<Rectangle> Trees = [new Rectangle(700, 520, 200, 200)];
 
-        internal static PlayerRound Start(int seed)
+        internal static PlayerRound Start(int seed, int boidCount = RoundConstants.PlayerModeBoidCount)
+        {
+            UsePlayerArena();
+            Utils.Seed(seed);
+            return new PlayerRound(PlayerResources.Headless(), BoidResources.Headless(), boidCount);
+        }
+
+        // The 1280x720 Player-mode arena (no panel), strict invariants and a 1/60 s frame
+        internal static void UsePlayerArena()
         {
             Constants.SWidth = 1280;
             Constants.SHeight = 720;
             Constants.PWidth = Constants.SWidth;
             Constants.PHeight = 0;
             Invariants.Strict = true;
-            Utils.Seed(seed);
-            Time.Update(new GameTime(TimeSpan.Zero, _frameTime));
-            return new PlayerRound(PlayerResources.Headless(), BoidResources.Headless());
+            Time.Update(new GameTime(TimeSpan.Zero, FrameTime));
         }
 
-        internal static void Step(PlayerRound round, PredatorIntent intent)
+        internal static void Step(PlayerRound round, PredatorIntent intent) => Step(round, intent, Clouds, Trees);
+
+        internal static void Step(PlayerRound round, PredatorIntent intent, List<Rectangle> clouds, List<Rectangle> trees)
         {
-            Time.Update(new GameTime(_frameTime * (round.Frame + 1), _frameTime));
-            round.Step(intent, Clouds, Trees);
+            Time.Update(new GameTime(FrameTime * (round.Frame + 1), FrameTime));
+            round.Step(intent, clouds, trees);
         }
 
         // Flies a square, bites every 20 frames and sprints only 60 frames into each leg,
