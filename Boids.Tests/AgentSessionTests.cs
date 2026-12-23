@@ -245,6 +245,17 @@ namespace Boids.Tests
         }
 
         [Fact]
+        public void TheTimerCountsRoundFramesInFrameTimes()
+        {
+            AgentDriver driver = new();
+            driver.Send("""{"cmd":"step","frames":5}""");
+            driver.Send("""{"cmd":"click","target":"Player Mode"}""");
+            driver.Send("""{"cmd":"step","frames":60}""");
+
+            Assert.Equal(0.999996, (double)driver.Send("""{"cmd":"state"}""")["timer"], 1e-9);
+        }
+
+        [Fact]
         public void StateCountsTheBoidsWithinSightOfThePlayerAsFleeing()
         {
             AgentDriver driver = new();
@@ -368,6 +379,8 @@ namespace Boids.Tests
             Assert.Equal("disk full", (string)fileError["error"]);
             Assert.Equal("crash", (string)drawError["event"]);
             Assert.True(driver.Session.Faulted);
+            // The failing draw replays; the screenshot that only hit a file error does not
+            Assert.Equal(["""{"cmd":"restart","seed":1234,"mode":"None"}""", """{"cmd":"screenshot","path":"a.png"}"""], driver.Repro(drawError));
         }
 
         [Fact]

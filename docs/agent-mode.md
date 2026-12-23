@@ -34,7 +34,7 @@ The socket listens on 127.0.0.1 only and serves one client at a time; a second c
 Each request is one JSON object on one line (at most 64 KiB) and gets exactly one reply line.
 The next request is read only after the previous one has its reply.
 Malformed requests, unknown commands and unknown fields get `{"ok":false,"error":"..."}`.
-If the first line of a connection is malformed, the connection closes after that error (see Security).
+If the first line of a connection is malformed, the connection closes after that error (see Security). Blank lines are ignored.
 
 | cmd | request fields | reply |
 |---|---|---|
@@ -49,7 +49,7 @@ If the first line of a connection is malformed, the connection closes after that
 | `screenshot` | `path` | `{ok, path}` |
 | `quit` | | `{ok}`, then the game exits |
 
-- **Keys** are exact MonoGame `Keys` names: `Up`, `Down`, `Left`, `Right`, `LeftShift` (sprint), `Space` (eat), `Escape` (back to the menu). At most 16 per request.
+- **Keys** are exact MonoGame `Keys` names: `Up`, `Down`, `Left`, `Right`, `LeftShift` (sprint), `Space` (eat), `Escape` (back to the menu). At most 16 per request, `keys` and `pressFirst` together.
 - **`frame`** counts frames completed since the last restart, in every mode. `frames` is 1 to 3600 per request.
 - **Key presses** are edges against the previous frame, as on a real keyboard. Sprint and eat fire on the first frame a key is down.
   The keys of one `hold` stay down for all its frames and are released after it. `pressFirst` keys are down on its first frame only.
@@ -73,7 +73,8 @@ If the first line of a connection is malformed, the connection closes after that
  clouds:[{x,y,w,h}], trees:[{x,y,w,h}], timer}
 ```
 
-- `player` and `timer` (round seconds) are null outside Player mode. `clouds` and `trees` are empty in the menus.
+- `player` and `timer` are null outside Player mode. `clouds` and `trees` are empty in the menus.
+- `timer` is round frames times the frame time, in seconds (60 frames = 0.999996). The on-screen timer shows it rounded down.
 - `flight` is `Cruise` or `Sprint`. `inCloud` and `inTrees` test the player's box against this frame's terrain.
 - `fleeing` counts boids that see the player right now: within their sight radius times the player's opacity.
 - `detail:"full"` adds `boids.list` in flock order.
@@ -95,7 +96,9 @@ These rules keep it so:
 - Drawing uses a separate random stream, so how often the window redraws never changes the game.
 - Per MonoGame tick the game runs up to 240 frames or 12 ms of frames, then draws. Wall-clock time decides only how frames
   split across ticks.
-- Keep the mouse off the window during frames: menus run `Gum.Update`, which reads the real mouse.
+- Keep the mouse and keyboard off the window during frames. Menus run `Gum.Update` each frame, as in normal play; it lays
+  out the UI and also reads the real mouse and keyboard, so a real click there changes the game (and skips the boid cap).
+  Between commands no frame runs, so nothing reacts.
 
 ## Asserts and the faulted state
 
@@ -108,7 +111,8 @@ throws, the command answers
 
 - `event` is `assert` for an `InvariantViolationException` and `crash` for any other exception, which also carries `type`.
 - `msg` is the exception message. `frame` is the frame that failed: frames completed so far, plus one if a frame was running.
-- `repro` lists the commands since the last restart, starting with that restart and ending with the failing command.
+- `repro` lists the commands since the last restart that change the game (`click`, `hold`, `press`, `step`), starting with
+  that restart and ending with the failing command, which may also be a `screenshot` whose drawing threw.
   Sent to a fresh game, they replay the failure. Past 100 000 entries recording stops and the reply adds `reproTruncated:true`.
 
 The world is then half-stepped: the round never steps again. The session is faulted and accepts only `state`,

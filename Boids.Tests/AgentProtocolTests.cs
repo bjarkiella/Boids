@@ -51,6 +51,7 @@ namespace Boids.Tests
         [InlineData("unknown key \"None\"", """{"cmd":"press","keys":["None"]}""")]
         [InlineData("at least one key", """{"cmd":"press","keys":[]}""")]
         [InlineData("at most 16 keys", """{"cmd":"press","keys":["A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q"]}""")]
+        [InlineData("16 distinct keys across", """{"cmd":"hold","frames":1,"keys":["A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P"],"pressFirst":["Q"]}""")]
         [InlineData("from 1 to 3600", """{"cmd":"step","frames":0}""")]
         [InlineData("from 1 to 3600", """{"cmd":"step","frames":3601}""")]
         [InlineData("from 1 to 3600", """{"cmd":"step","frames":1.5}""")]
@@ -147,6 +148,13 @@ namespace Boids.Tests
         public void PngPathsInsideTheRootResolveToFullPaths(string requested, string expected)
         {
             Assert.Equal(Path.Combine(_root, expected), ArtifactPaths.Resolve(_root, requested));
+        }
+
+        [Fact]
+        public void AFilesystemRootWorksAsTheRoot()
+        {
+            string root = Path.GetPathRoot(Path.GetTempPath());
+            Assert.Equal(Path.Combine(root, "shot.png"), ArtifactPaths.Resolve(root, "shot.png"));
         }
 
         [Fact]

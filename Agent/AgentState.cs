@@ -45,8 +45,8 @@ namespace Boids.Agent
                 ["boids"] = boidsJson,
                 ["clouds"] = Rects(clouds),
                 ["trees"] = Rects(trees),
-                // The round clock the timer UI shows, in seconds
-                ["timer"] = round == null ? null : Math.Round(round.Frame * AgentConstants.FrameTime.TotalSeconds, 3),
+                // Seconds on the round clock: completed round frames times the frame time. The timer UI shows it rounded down.
+                ["timer"] = round == null ? null : round.Frame * AgentConstants.FrameTime.TotalSeconds,
             };
         }
 

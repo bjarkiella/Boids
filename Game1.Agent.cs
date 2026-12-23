@@ -48,6 +48,8 @@ namespace Boids
             _prevKeyboardState = default;
             _playerRound = null;
             _boidManager = null;
+            // Options keeps popup state between visits; a fresh launch starts without it
+            _optionsUI = null;
             LoadWorld();
 
             _gamemode = mode;
@@ -73,7 +75,8 @@ namespace Boids
 
         string IAgentGame.Click(string text) => GumUi.Click(Gum.Root, text);
 
-        // Renders the current frame off screen at the arena size, whatever size the window has
+        // Renders the current frame off screen at the arena size, whatever size the window has.
+        // Writes a new file and renames it over path, so an existing link at path is replaced, never written through.
         void IAgentGame.SaveScreenshot(string path)
         {
             using RenderTarget2D target = new(GraphicsDevice, Constants.SWidth, Constants.SHeight);
@@ -86,8 +89,18 @@ namespace Boids
             {
                 GraphicsDevice.SetRenderTarget(null);
             }
-            using FileStream file = File.Create(path);
-            target.SaveAsPng(file, target.Width, target.Height);
+
+            string temporary = $"{path}.{Guid.NewGuid():N}.tmp";
+            try
+            {
+                using (FileStream file = new(temporary, FileMode.CreateNew, FileAccess.Write))
+                    target.SaveAsPng(file, target.Width, target.Height);
+                File.Move(temporary, path, overwrite: true);
+            }
+            finally
+            {
+                File.Delete(temporary);
+            }
         }
     }
 }

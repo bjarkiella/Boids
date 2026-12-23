@@ -241,6 +241,8 @@ namespace Boids.Agent
                 return;
             }
 
+            // Recorded only for the fault reply, so a drawing crash replays; a finished screenshot leaves the repro alone
+            bool recorded = Record(call.Request);
             string path = null;
             string error = null;
             bool drawn = RunGuarded(call, () =>
@@ -257,6 +259,7 @@ namespace Boids.Agent
                 }
             }, failingFrame: Frame);
             if (!drawn) return;
+            if (recorded) _repro.RemoveAt(_repro.Count - 1);
             if (error != null)
             {
                 call.Reply(Error(error));

@@ -20,9 +20,11 @@ namespace Boids.Agent
             if (!requested.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
                 throw new AgentProtocolException("screenshot path must end in .png");
 
+            // A filesystem root keeps its separator after trimming
             string fullRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
+            string prefix = Path.EndsInDirectorySeparator(fullRoot) ? fullRoot : fullRoot + Path.DirectorySeparatorChar;
             string full = Path.GetFullPath(Path.Combine(fullRoot, requested));
-            if (!full.StartsWith(fullRoot + Path.DirectorySeparatorChar, PathComparison))
+            if (!full.StartsWith(prefix, PathComparison))
                 throw new AgentProtocolException($"screenshot path must stay inside the artifacts directory {fullRoot}");
 
             for (string p = full; p.Length > fullRoot.Length; p = Path.GetDirectoryName(p))

@@ -90,12 +90,7 @@ namespace Boids.Agent
         private static AgentRequest Build(AgentCommand command, Fields f) => command switch
         {
             AgentCommand.Click => new(command) { Target = f.String("target", required: true) },
-            AgentCommand.Hold => new(command)
-            {
-                Keys = f.Keys("keys", required: true),
-                Frames = f.Frames(),
-                PressFirst = f.Keys("pressFirst", required: false),
-            },
+            AgentCommand.Hold => Hold(f),
             AgentCommand.Press => new(command) { Keys = f.Keys("keys", required: true, allowEmpty: false), Frames = 1 },
             AgentCommand.Step => new(command) { Frames = f.Frames() },
             AgentCommand.State => new(command) { FullDetail = f.Detail() },
@@ -103,6 +98,20 @@ namespace Boids.Agent
             AgentCommand.Screenshot => new(command) { Path = f.String("path", required: true) },
             _ => new(command),
         };
+
+        private static AgentRequest Hold(Fields f)
+        {
+            AgentRequest request = new(AgentCommand.Hold)
+            {
+                Keys = f.Keys("keys", required: true),
+                Frames = f.Frames(),
+                PressFirst = f.Keys("pressFirst", required: false),
+            };
+            // The first frame holds both lists
+            if (request.Keys.Union(request.PressFirst).Count() > AgentConstants.MaxKeysPerRequest)
+                throw new AgentProtocolException($"hold takes at most {AgentConstants.MaxKeysPerRequest} distinct keys across 'keys' and 'pressFirst'");
+            return request;
+        }
 
         // Reads and removes fields, so whatever is left afterwards is unknown
         private sealed class Fields(AgentCommand command, Dictionary<string, JsonElement> fields)
