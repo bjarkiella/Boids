@@ -1,3 +1,4 @@
+using System;
 using Microsoft.Xna.Framework;
 using Boids.Shared;
 namespace Boids.Boids
@@ -30,7 +31,8 @@ namespace Boids.Boids
 
         public static Vector2 SteerBoid(Vector2 position,float radius, float proxRadius,float proxTrigger)
         {
-            float[] edgeList = BC.PosEdge(position,radius);
+            Span<float> edgeList = stackalloc float[BC.EdgeCount];
+            BC.PosEdge(position, radius, edgeList);
 
             float triggerCompare; 
             float dist;

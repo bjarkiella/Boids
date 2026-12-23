@@ -8,7 +8,9 @@ namespace Boids.Shared
     {
         private Vector2 _position;
         private Vector2 _velocity;
-        private Vector2 _fallbackHeading = new(1,0);
+        // Direction kept for when speed drops to zero: the last non-zero velocity, or the direction RotateTowardsDir set.
+        // Stored raw and normalised only when read, because Velocity is written several times per boid per frame.
+        private Vector2 _fallbackDirection = new(1,0);
 
         public Texture2D Texture { get; }
         // Every write goes through these setters, so the finite check catches a NaN or infinity at the assignment that brings it in
@@ -24,7 +26,7 @@ namespace Boids.Shared
             set{
                 Invariants.Finite(value, this, "velocity");
                 _velocity = value;
-                if (_velocity.LengthSquared() > Constants.ZeroCompare) _fallbackHeading = Vector2.Normalize(Velocity);
+                if (_velocity.LengthSquared() > Constants.ZeroCompare) _fallbackDirection = value;
             } 
         } // Used to check if entity is at, or close to zero speed 
         public float VisionFactor { get; set; }
@@ -42,8 +44,8 @@ namespace Boids.Shared
             : (float)Texture.Width/2;
 
         protected float VisionRadius => MathF.Min(Radius * VisionFactor,visionCap);
-        protected Vector2 Heading => Speed > Constants.ZeroCompare ? Vector2.Normalize(Velocity) : _fallbackHeading;
-        protected Vector2 RandomHeading => Speed > Constants.ZeroCompare ? Vector2.Normalize(Velocity + Utils.RandomVector(-0.05f,0.05f)) : _fallbackHeading;
+        protected Vector2 Heading => Vector2.Normalize(Speed > Constants.ZeroCompare ? Velocity : _fallbackDirection);
+        protected Vector2 RandomHeading => Vector2.Normalize(Speed > Constants.ZeroCompare ? Velocity + Utils.RandomVector(-0.05f,0.05f) : _fallbackDirection);
         
 
         public BaseEntity(Texture2D texture, Vector2 position, Vector2 velocity, float visionFactor, Animation animation)
@@ -65,7 +67,7 @@ namespace Boids.Shared
             float turn = MathHelper.Clamp(delta, -maxTurn, maxTurn);
             float newangle = turn + Angle;
             Vector2 dir = Utils.NewDirection(newangle);
-            _fallbackHeading = dir;
+            _fallbackDirection = dir;
             Velocity = dir * Speed;
         }
 

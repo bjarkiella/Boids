@@ -20,7 +20,7 @@ from playtest.macros import MACROS, SPRINT_COOLDOWN_FRAMES, View, candidates, nu
 ARENA_SLACK = 64.0
 MIN_OPACITY, MAX_OPACITY = 0.4, 1.0
 MODE_AFTER_CLICK = {"Player Mode": "Player", "Simulation Mode": "Simulation", "Options": "Options", "Back": "None"}
-MAX_SIM_BOIDS = 1000
+MAX_SIM_BOIDS = 5000
 
 
 class RunLog:

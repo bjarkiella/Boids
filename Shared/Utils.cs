@@ -56,13 +56,6 @@ namespace Boids.Shared
         {
             return RandomFloatRange(0f, 2 * MathF.PI); 
         }
-        public static float MinValueArray(float[] arrayList)
-        {
-            float minDist = float.MaxValue;
-            for (int i = 0; i < arrayList.Length; i++)
-                if (arrayList[i] < minDist) minDist = arrayList[i];
-            return minDist;
-        }
 
 
     }

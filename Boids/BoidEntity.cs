@@ -8,7 +8,6 @@ namespace Boids.Boids
 {
     internal class BoidEntity(
             Animation boidAnimation,
-            BoidResources resources,
             Vector2 position,
             Vector2 velocity,
             float visionFactor)
@@ -25,6 +24,8 @@ namespace Boids.Boids
         private Vector2 _escapeDir;
         private bool _fleeing = false;
         internal bool IsFleeing => _fleeing;
+        // Set when the predator catches the boid; BoidManager drops it from the list at the end of that frame
+        internal bool IsEaten { get; private set; }
         internal bool IsEscapingCorner => _accelFromCorner;
 
         public float SpeedFactor = 1f;
@@ -32,10 +33,9 @@ namespace Boids.Boids
         private float _alertCooldown = 0f;
 
         public readonly Animation _animation = boidAnimation;
-        public readonly ParticleManager _alertParticles = new(resources.AlertParticleAnimation);
 
         internal float BoidVisionRadius() => VisionRadius;
-        internal float CloseVision() => BoidVisionRadius()/BoidConstants.visionFactor;
+        internal float SeparationDistance() => Radius * BoidConstants.DrawScale * BoidConstants.SeparationFactor;
         internal void ResetSpeedFactor() => SpeedFactor = 1f;
         internal void SteerFromEdge(BC.Edge? edge, float speedFactor = BoidConstants.speedDown)
         {
@@ -60,22 +60,23 @@ namespace Boids.Boids
         }
         internal Vector2 DeathByCake()
         {
+            IsEaten = true;
             return Position;  // Return death position for blood spawn
         }
         internal void Update()
         {
-            _alertParticles.Update();
             if (_alertCooldown > 0f)
                 _alertCooldown -= Dt;
         }
-        internal void Alert()
+        // alertParticles is BoidManager's shared pool: a spawned mark stays where it was spawned and outlives the boid
+        internal void Alert(ParticleManager alertParticles)
         {
             if (_alertCooldown <= 0f)  // Only spawn when cooldown expired
             {
                 Vector2 offset = new (0, -_animation.FrameHeight / 2f);
                 
                 // Lifetime = 2 frames × 0.5s per frame = 1.0s
-                _alertParticles.SpawnParticles(
+                alertParticles.SpawnParticles(
                     Position + offset, 
                     Vector2.Zero, 
                     lifetime: 0.50f,  // Full animation duration
@@ -195,21 +196,13 @@ namespace Boids.Boids
 
         }
 
-        internal bool InVisionRange(Vector2 pos) {
-            float distaSq = Vector2.DistanceSquared(Position,pos);
-            float vision = BoidVisionRadius();
-            return distaSq <= vision * vision;
-        }
-
         internal void Draw(SpriteBatch sb)
         {
-            float scale = 2f;
             Vector2 origin = new (_animation.FrameWidth/2f, _animation.FrameHeight/2f);
-            _alertParticles.Draw(sb);
             if (Velocity.X >= 0)
-                sb.Draw(_animation.Texture, Position, _animation.CurrentFrame, Color.White, 0f, origin, scale , SpriteEffects.None,0f);
+                sb.Draw(_animation.Texture, Position, _animation.CurrentFrame, Color.White, 0f, origin, BoidConstants.DrawScale, SpriteEffects.None,0f);
             else if (Velocity.X < 0)
-                sb.Draw(_animation.Texture, Position, _animation.CurrentFrame, Color.White, 0f, origin, scale , SpriteEffects.FlipHorizontally,0f);
+                sb.Draw(_animation.Texture, Position, _animation.CurrentFrame, Color.White, 0f, origin, BoidConstants.DrawScale, SpriteEffects.FlipHorizontally,0f);
         }
 
     }

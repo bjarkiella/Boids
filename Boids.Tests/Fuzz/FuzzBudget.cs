@@ -9,7 +9,7 @@ namespace Boids.Tests.Fuzz
     //   BOIDS_FUZZ_SEEDS       seeds per fuzz test (default 16)
     //   BOIDS_FUZZ_FIRST_SEED  first seed (default 0); with BOIDS_FUZZ_SEEDS=1 it replays one seed
     //   BOIDS_FUZZ_FRAMES      Player-mode frames per seed at 1/60 s (default 3600, one minute)
-    //   BOIDS_FUZZ_BOIDS       Player-mode flock size (default 30; the game uses 150, and flocking is O(n²))
+    //   BOIDS_FUZZ_BOIDS       Player-mode flock size (default 30; the game uses 150)
     //   BOIDS_FUZZ_SIM_FRAMES  Simulation-mode frames per seed (default 300; up to 200 boids)
     //   BOIDS_FUZZ_SHRINK_SECONDS  time allowed to shrink each failure to a short repro (default 60)
     internal static class FuzzBudget

@@ -207,7 +207,7 @@ namespace Boids.Agent
             });
         }
 
-        // Simulation's "+N" buttons add boids without limit; flocking is O(n²), so agent mode stops at a cap
+        // Simulation's "+N" buttons add boids without limit; agent mode stops at MaxSimulationBoids
         private string SimulationBoidCap(string target)
         {
             if (game.Mode != Game1.GameMode.Simulation || target.Length < 2 || target[0] != '+'

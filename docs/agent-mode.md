@@ -134,7 +134,7 @@ The world is then half-stepped: the round never steps again. The session is faul
 | Keys per request | 16 |
 | Frames per tick | 240, or 12 ms, at least one |
 | Requests per tick | 32 |
-| Simulation boids | 1000: a `+N` click past it is refused, because flocking is O(n²) |
+| Simulation boids | 5000: a `+N` click past it is refused. That count still updates within a 60 fps frame (`Boids.Bench`). |
 | Repro entries | 100 000 |
 | Screenshots | 1000 attempts per launch (failed saves count), restarts included |
 | Screenshot path | 512 characters |

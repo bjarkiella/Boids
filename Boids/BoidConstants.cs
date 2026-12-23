@@ -7,6 +7,14 @@ namespace Boids.Boids
     public static class BoidConstants
 {
         public const float visionFactor = 20f; // If this is below 20, then boids get stuck to walls, relats to wallProx and wallTurn 
+        // Flocking neighbourhood in body radii. Kept apart from visionFactor, which also sets wall sensing and predator
+        // sight: a 20-radius neighbourhood spans about a fifth of the arena, so each boid would check a fifth of the flock.
+        public const float FlockRadiusFactor = 6f;
+        public const float DrawScale = 2f;
+        // Separation range in drawn radii: at 1, the push starts when a neighbour's centre crosses this boid's drawn rim.
+        // One neighbour is enough for a full-strength push, so 1.5 and up beats cohesion and spreads flocks into an
+        // even sheet; 0.5 lets sprites pile up.
+        public const float SeparationFactor = 1f;
         public const float boidMinFactor = 0f;
         public const float boidMaxFactor = 5f;
         public const float accFactor = 2f;
@@ -45,12 +53,18 @@ namespace Boids.Boids
             CoheFactor = DefaultCoheFactor;
         }
 
+        // Undrawn, like BaseEntity.Radius
+        private static float BodyRadius(Animation boidAnimation) => MathF.Max(boidAnimation.FrameWidth / 2f, boidAnimation.FrameHeight / 2f);
+
         internal static float CalculateBoidVisionRadius(Animation boidAnimation)
         {
-            float radius = MathF.Max(boidAnimation.FrameWidth / 2f, boidAnimation.FrameHeight / 2f);
-            float visionRadius = radius * visionFactor;
+            float visionRadius = BodyRadius(boidAnimation) * visionFactor;
             float visionCap = MathF.Min(Constants.ActiveWidth, Constants.ActiveHeight) / 2f;
             return MathF.Min(visionRadius, visionCap);
         }
+
+        // Depends on the sprite only, not the arena: BoidManager keeps it for its lifetime while the window can resize,
+        // and BoidGrid needs it positive even when the window is shorter than the panel
+        internal static float CalculateFlockRadius(Animation boidAnimation) => BodyRadius(boidAnimation) * FlockRadiusFactor;
 }
 }

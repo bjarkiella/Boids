@@ -6,8 +6,9 @@ Flocking simulation and predator game. .NET 8, MonoGame 3.8 (DesktopGL), Gum for
 - Build: `dotnet build`
 - Run: `dotnet run`
 - Test: `dotnet test` (xUnit, `Boids.Tests/`)
+- Benchmark: `dotnet run -c Release --project Boids.Bench [-- 500 5000]` times `BoidManager.Update` headless. Run before and after changes to flocking or boid update code.
 
-`Boids.csproj` sits at the repo root and compiles every `**/*.cs` below it. A new project under the root needs a `<Compile Remove="<Folder>/**" />` entry in `Boids.csproj`, like `Boids.Tests` has. Classes are `internal`; tests reach them through `InternalsVisibleTo`.
+`Boids.csproj` sits at the repo root and compiles every `**/*.cs` below it. A new project under the root needs a `<Compile Remove="<Folder>/**" />` entry in `Boids.csproj`, like `Boids.Tests` and `Boids.Bench` have. Classes are `internal`; tests reach them through `InternalsVisibleTo`.
 
 ## Code style
 - **Namespaces** mirror the folder structure (`Boids.Boids`, `Boids.Shared`, `Boids.Player`).
