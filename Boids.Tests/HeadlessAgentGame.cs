@@ -53,7 +53,7 @@ namespace Boids.Tests
             Utils.Seed(seed);
             Time.Update(new GameTime(TimeSpan.Zero, AgentConstants.FrameTime));
             _previous = default;
-            Music = 50;
+            Music = MusicStart;
             _musicHidden = false;
             Enter(mode);
         }
@@ -84,12 +84,16 @@ namespace Boids.Tests
 
         public UiSnapshot ReadUi() => new(
                 Mode == Game1.GameMode.None ? [new UiButton("Player Mode", true), new UiButton("Exit", false)] : [],
-                _musicHidden ? [] : [new UiSlider("Music", Music, 0, 100)]);
+                _musicHidden ? [] : [new UiSlider("Music", Music, 0, MusicMax)]);
 
-        internal double Music { get; private set; } = 50;
+        // The one slider the fake shows, like Options' Music: 0..100, starting at 50
+        internal const double MusicStart = 50;
+        private const double MusicMax = 100;
 
-        // Called with the value before it is set; a returned exception is thrown from SetSlider
-        internal Func<double, Exception> SliderFailure { get; set; } = _ => null;
+        internal double Music { get; private set; } = MusicStart;
+
+        // Thrown from SetSlider instead of setting the value, when set
+        internal Exception SliderFailure { get; set; }
         internal double? MusicResetsTo { get; set; }
 
         // Hidden from ReadUi once set, as a handler that leaves the screen would hide it
@@ -99,9 +103,8 @@ namespace Boids.Tests
         public string SetSlider(string name, double value)
         {
             if (name != "Music") return $"no visible slider '{name}'";
-            if (value < 0 || value > 100) return $"slider 'Music' takes 0..100, not {value}";
-            Exception failure = SliderFailure(value);
-            if (failure != null) throw failure;
+            if (value < 0 || value > MusicMax) return $"slider 'Music' takes 0..{MusicMax}, not {value}";
+            if (SliderFailure != null) throw SliderFailure;
             // Like Options' volume handler, which shows a popup and puts the slider back
             Music = MusicResetsTo ?? value;
             _musicHidden = HidesMusicOnSet;

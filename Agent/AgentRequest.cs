@@ -22,7 +22,7 @@ namespace Boids.Agent
         internal Game1.GameMode? Mode { get; init; }
         internal string Path { get; init; }
 
-        // slider: the name `ui` lists (the label before the slider) and the value to set
+        // slider: Name is as `ui` lists it, the label before the slider
         internal string Name { get; init; }
         internal double Value { get; init; }
 

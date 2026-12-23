@@ -28,7 +28,7 @@ namespace Boids.Agent
         }
 
         // Setting Value raises ValueChanged, the same handler a mouse drag runs. Out-of-range values are refused,
-        // not clamped, so a caller that asks for 9 on a 0..5 slider learns it instead of silently getting 5.
+        // not clamped, so the caller learns its value was not taken.
         internal static string SetSlider(GraphicalUiElement root, string name, double value)
         {
             Slider match = null;

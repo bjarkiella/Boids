@@ -167,7 +167,7 @@ namespace Boids.Tests
             Assert.True((bool)reply["faulted"]);
             Assert.Single(driver.Game.Intents);
             Assert.Empty(driver.Game.Screenshots);
-            Assert.Equal(50, driver.Game.Music);
+            Assert.Equal(HeadlessAgentGame.MusicStart, driver.Game.Music);
         }
 
         [Fact]
@@ -384,7 +384,7 @@ namespace Boids.Tests
         public void ASliderHandlerThatThrowsFaultsWithTheSliderInTheRepro()
         {
             AgentDriver driver = new(seed: 3);
-            driver.Game.SliderFailure = _ => Violation();
+            driver.Game.SliderFailure = Violation();
 
             JsonObject reply = driver.Send("""{"cmd":"slider","name":"Music","value":7}""");
 

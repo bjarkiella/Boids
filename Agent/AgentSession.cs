@@ -174,17 +174,22 @@ namespace Boids.Agent
                 return;
             }
 
-            // Recorded first so a click that trips an invariant is in its own repro
+            if (!RunRecorded(call, () => game.Click(target))) return;
+            call.Reply(new JsonObject { ["ok"] = true, ["mode"] = game.Mode.ToString() });
+        }
+
+        // For a UI action that runs no frame and returns null or why the game refused it. Recorded first, so an
+        // action that trips an invariant is in its own repro; a refused one is dropped again and gets the error.
+        // Returns true only when the action ran; otherwise the call has its reply.
+        private bool RunRecorded(AgentCall call, Func<string> action)
+        {
             bool recorded = Record(call.Request);
             string error = null;
-            if (!RunGuarded(call, () => error = game.Click(target), failingFrame: Frame)) return;
-            if (error != null)
-            {
-                if (recorded) _repro.RemoveAt(_repro.Count - 1);
-                call.Reply(Error(error));
-                return;
-            }
-            call.Reply(new JsonObject { ["ok"] = true, ["mode"] = game.Mode.ToString() });
+            if (!RunGuarded(call, () => error = action(), failingFrame: Frame)) return false;
+            if (error == null) return true;
+            if (recorded) _repro.RemoveAt(_repro.Count - 1);
+            call.Reply(Error(error));
+            return false;
         }
 
         // Sets a slider as a drag would, through its ValueChanged handlers. Like a click, it runs no frame.
@@ -193,22 +198,14 @@ namespace Boids.Agent
         private void Slider(AgentCall call)
         {
             AgentRequest request = call.Request;
-            bool recorded = Record(request);
-            string error = null;
-            if (!RunGuarded(call, () => error = game.SetSlider(request.Name, request.Value), failingFrame: Frame)) return;
-            if (error != null)
-            {
-                if (recorded) _repro.RemoveAt(_repro.Count - 1);
-                call.Reply(Error(error));
-                return;
-            }
-            double? now = game.ReadUi().Sliders.Where(s => s.Name == request.Name).Select(s => (double?)s.Value).FirstOrDefault();
+            if (!RunRecorded(call, () => game.SetSlider(request.Name, request.Value))) return;
+            double? valueAfter = game.ReadUi().Sliders.Where(s => s.Name == request.Name).Select(s => (double?)s.Value).FirstOrDefault();
             call.Reply(new JsonObject
             {
                 ["ok"] = true,
                 ["mode"] = game.Mode.ToString(),
                 ["name"] = request.Name,
-                ["value"] = now,
+                ["value"] = valueAfter,
             });
         }
 
