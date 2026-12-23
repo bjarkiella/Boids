@@ -4,8 +4,8 @@ using Gum.Wireframe;
 
 namespace Boids.Agent
 {
-    // Reads and clicks the Gum UI for agent mode. Gum's Cursor reads the real mouse itself, so clicks go through
-    // Button.PerformClick instead of fake mouse input.
+    // Reads, clicks and sets the Gum UI for agent mode. Gum's Cursor reads the real mouse itself, so clicks go through
+    // Button.PerformClick and slider moves through Slider.Value instead of fake mouse input.
     internal static class GumUi
     {
         internal static UiSnapshot Read(GraphicalUiElement root)
@@ -24,6 +24,20 @@ namespace Boids.Agent
             if (match == null) return $"no visible button '{text}'; send ui to list them";
             if (!match.IsEnabled) return $"button '{text}' is disabled";
             match.PerformClick();
+            return null;
+        }
+
+        // Setting Value raises ValueChanged, the same handler a mouse drag runs. Out-of-range values are refused,
+        // not clamped, so a caller that asks for 9 on a 0..5 slider learns it instead of silently getting 5.
+        internal static string SetSlider(GraphicalUiElement root, string name, double value)
+        {
+            Slider match = null;
+            Walk(root, _ => { }, (slider, label) => match ??= (label ?? slider.Name) == name ? slider : null);
+            if (match == null) return $"no visible slider '{name}'; send ui to list them";
+            if (!match.IsEnabled) return $"slider '{name}' is disabled";
+            if (value < match.Minimum || value > match.Maximum)
+                return $"slider '{name}' takes {match.Minimum}..{match.Maximum}, not {value}";
+            match.Value = value;
             return null;
         }
 

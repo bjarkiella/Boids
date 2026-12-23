@@ -77,6 +77,8 @@ namespace Boids
 
         string IAgentGame.Click(string text) => GumUi.Click(Gum.Root, text);
 
+        string IAgentGame.SetSlider(string name, double value) => GumUi.SetSlider(Gum.Root, name, value);
+
         // Renders the current frame off screen at the arena size, whatever size the window has.
         // Writes a new file and renames it over path, so an existing link at path is replaced, never written through.
         void IAgentGame.SaveScreenshot(string path)

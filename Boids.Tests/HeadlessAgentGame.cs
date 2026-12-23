@@ -53,6 +53,7 @@ namespace Boids.Tests
             Utils.Seed(seed);
             Time.Update(new GameTime(TimeSpan.Zero, AgentConstants.FrameTime));
             _previous = default;
+            Music = 50;
             Enter(mode);
         }
 
@@ -82,7 +83,24 @@ namespace Boids.Tests
 
         public UiSnapshot ReadUi() => new(
                 Mode == Game1.GameMode.None ? [new UiButton("Player Mode", true), new UiButton("Exit", false)] : [],
-                [new UiSlider("Music", 50, 0, 100)]);
+                [new UiSlider("Music", Music, 0, 100)]);
+
+        internal double Music { get; private set; } = 50;
+
+        // Called with the value before it is set; a returned exception is thrown from SetSlider
+        internal Func<double, Exception> SliderFailure { get; set; } = _ => null;
+        internal double? MusicResetsTo { get; set; }
+
+        public string SetSlider(string name, double value)
+        {
+            if (name != "Music") return $"no visible slider '{name}'";
+            if (value < 0 || value > 100) return $"slider 'Music' takes 0..100, not {value}";
+            Exception failure = SliderFailure(value);
+            if (failure != null) throw failure;
+            // Like Options' volume handler, which shows a popup and puts the slider back
+            Music = MusicResetsTo ?? value;
+            return null;
+        }
 
         public string Click(string text)
         {

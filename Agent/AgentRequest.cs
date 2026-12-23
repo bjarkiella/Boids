@@ -5,7 +5,7 @@ using Microsoft.Xna.Framework.Input;
 
 namespace Boids.Agent
 {
-    internal enum AgentCommand { Hello, Ui, Click, Hold, Press, Step, State, Restart, Screenshot, Quit }
+    internal enum AgentCommand { Hello, Ui, Click, Slider, Hold, Press, Step, State, Restart, Screenshot, Quit }
 
     // One validated agent-mode request (see AgentProtocol.Parse). Fields a command does not use keep their defaults.
     internal sealed record AgentRequest(AgentCommand Command)
@@ -22,6 +22,10 @@ namespace Boids.Agent
         internal Game1.GameMode? Mode { get; init; }
         internal string Path { get; init; }
 
+        // slider: the name `ui` lists (the label before the slider) and the value to set
+        internal string Name { get; init; }
+        internal double Value { get; init; }
+
         // Canonical request JSON, used for the repro list: replaying these lines replays the session
         internal JsonObject ToJson()
         {
@@ -31,6 +35,10 @@ namespace Boids.Agent
             {
                 case AgentCommand.Click:
                     json["target"] = Target;
+                    break;
+                case AgentCommand.Slider:
+                    json["name"] = Name;
+                    json["value"] = Value;
                     break;
                 case AgentCommand.Hold:
                     json["keys"] = Names(Keys);

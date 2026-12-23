@@ -103,6 +103,9 @@ namespace Boids.Agent
                 case AgentCommand.Click:
                     Click(call);
                     break;
+                case AgentCommand.Slider:
+                    Slider(call);
+                    break;
                 case AgentCommand.Hold:
                 case AgentCommand.Press:
                 case AgentCommand.Step:
@@ -182,6 +185,30 @@ namespace Boids.Agent
                 return;
             }
             call.Reply(new JsonObject { ["ok"] = true, ["mode"] = game.Mode.ToString() });
+        }
+
+        // Sets a slider as a drag would, through its ValueChanged handlers. Like a click, it runs no frame.
+        // The reply's value is the slider's value afterwards: a handler may change it again (Options resets volume).
+        private void Slider(AgentCall call)
+        {
+            AgentRequest request = call.Request;
+            bool recorded = Record(request);
+            string error = null;
+            if (!RunGuarded(call, () => error = game.SetSlider(request.Name, request.Value), failingFrame: Frame)) return;
+            if (error != null)
+            {
+                if (recorded) _repro.RemoveAt(_repro.Count - 1);
+                call.Reply(Error(error));
+                return;
+            }
+            double? now = game.ReadUi().Sliders.Where(s => s.Name == request.Name).Select(s => (double?)s.Value).FirstOrDefault();
+            call.Reply(new JsonObject
+            {
+                ["ok"] = true,
+                ["mode"] = game.Mode.ToString(),
+                ["name"] = request.Name,
+                ["value"] = now ?? request.Value,
+            });
         }
 
         // Simulation's "+N" buttons add boids without limit; flocking is O(n²), so agent mode stops at a cap
