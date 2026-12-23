@@ -1,7 +1,7 @@
 # Agent mode
 
 Agent mode lets a program play the real game: it opens the normal window and takes JSON commands over a local TCP socket.
-Playtest drivers that script or reason about play, and `scripts/boids_ctl.py` for manual use, talk to it. Without `--agent` the game starts as usual and opens no socket.
+Playtest drivers that script or reason about play (`playtest/`, see `playtest/README.md`), and `scripts/boids_ctl.py` for manual use, talk to it. Without `--agent` the game starts as usual and opens no socket.
 
 ## Launch
 
