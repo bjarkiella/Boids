@@ -6,6 +6,7 @@ using Microsoft.Xna.Framework.Input;
 using MonoGameGum;
 using Gum.Wireframe;
 
+using Boids.Agent;
 using Boids.Shared;
 using Boids.Boids;
 using Boids.Player;
@@ -41,8 +42,12 @@ namespace Boids
 
         public enum GameMode { None, Simulation, Player, Options }
         private GameMode _gamemode = GameMode.None;
-        public Game1()
+
+        private readonly AgentOptions _options;
+
+        internal Game1(AgentOptions options)
         {
+            _options = options;
             _graphics = new GraphicsDeviceManager(this);
             _graphics.PreferredBackBufferHeight = Constants.SHeight;
             _graphics.PreferredBackBufferWidth = Constants.SWidth;
