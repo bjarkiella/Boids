@@ -285,6 +285,7 @@ class Batch:
         self.faults = []
         self.brain_stats = []
         self._lock = threading.Lock()
+        self._stopping = threading.Event()
 
     def run(self, jobs):
         work = queue.Queue()
@@ -294,16 +295,21 @@ class Batch:
                    for _ in range(max(1, min(self.parallel, len(jobs))))]
         for w in workers:
             w.start()
-        for w in workers:
-            while w.is_alive():
-                w.join(0.5)
+        try:
+            for w in workers:
+                while w.is_alive():
+                    w.join(0.5)
+        except BaseException:
+            # Ctrl-C or SIGTERM: no new jobs start while the launcher stops the games
+            self._stopping.set()
+            raise
         self.results.sort(key=lambda r: (r["persona"], r["seed"]))
         return self.results
 
     def _worker(self, work):
         game = None
         try:
-            while True:
+            while not self._stopping.is_set():
                 try:
                     persona, seed = work.get_nowait()
                 except queue.Empty:

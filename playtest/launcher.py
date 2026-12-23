@@ -86,9 +86,12 @@ class Launcher:
         self.reply_timeout = reply_timeout
         self._games = []
         self._lock = threading.Lock()
+        self._closed = False
 
     def start(self, seed, artifacts=None, attempts=5):
         """A running game with a connected client and its hello reply. Retries on a busy port (exit 3)."""
+        if self._closed:
+            raise LaunchError("launcher is closed")
         last = None
         for _ in range(attempts):
             port = free_port()
@@ -152,6 +155,7 @@ class Launcher:
 
     def close(self):
         with self._lock:
+            self._closed = True
             games, self._games = self._games, []
         for game in games:
             try:
