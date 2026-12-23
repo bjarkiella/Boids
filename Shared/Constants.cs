@@ -5,8 +5,10 @@ namespace Boids.Shared
 {
     public static class Constants
 {
-        public static int SHeight {get; set;} = 720 * 1;
-        public static int SWidth {get; set;} = 1280 * 1;
+        public const int DefaultSHeight = 720;
+        public const int DefaultSWidth = 1280;
+        public static int SHeight {get; set;} = DefaultSHeight;
+        public static int SWidth {get; set;} = DefaultSWidth;
         public const int DefaultPanelHeight = 200;
         public static int PHeight {get; set;} = DefaultPanelHeight;
         public static int PWidth {get; set;}= SWidth;

@@ -10,8 +10,15 @@ namespace Boids.Boids
         public const float boidMinFactor = 0f;
         public const float boidMaxFactor = 5f;
         public const float accFactor = 2f;
-        public static float MaxSpeed { get; set; } = 200f;
-        public static float MinSpeed { get; set; } = 100f;
+        // Tuning the Simulation sliders change at runtime; ResetTuning puts back these values
+        private const float DefaultMaxSpeed = 200f;
+        private const float DefaultMinSpeed = 100f;
+        private const float DefaultSepFactor = 1.8f;
+        private const float DefaultAlignFactor = 0.7f;
+        private const float DefaultCoheFactor = 0.7f;
+
+        public static float MaxSpeed { get; set; } = DefaultMaxSpeed;
+        public static float MinSpeed { get; set; } = DefaultMinSpeed;
         public const float RandomSteer = 10f;
         public const float RandomVel = 1.1f;
         public const float steerWeight = 0.7f;
@@ -25,9 +32,18 @@ namespace Boids.Boids
         public const float MaxWiggleAngle = 25f;
         public const float MaxWiggleSpeed = 5f;
 
-        public static float SepFactor {get; set;} = 1.8f;
-        public static float AlignFactor {get; set;} = 0.7f;
-        public static float CoheFactor {get; set;} = 0.7f;
+        public static float SepFactor {get; set;} = DefaultSepFactor;
+        public static float AlignFactor {get; set;} = DefaultAlignFactor;
+        public static float CoheFactor {get; set;} = DefaultCoheFactor;
+
+        internal static void ResetTuning()
+        {
+            MaxSpeed = DefaultMaxSpeed;
+            MinSpeed = DefaultMinSpeed;
+            SepFactor = DefaultSepFactor;
+            AlignFactor = DefaultAlignFactor;
+            CoheFactor = DefaultCoheFactor;
+        }
 
         internal static float CalculateBoidVisionRadius(Animation boidAnimation)
         {
