@@ -18,6 +18,9 @@ namespace Boids.Particles
 
         public void SpawnParticles(Vector2 position, Vector2 velocity, float lifetime,bool isGravity, float rotation, int startFrame = -1)
         {
+            Invariants.Finite(position, this, "spawn position");
+            Invariants.Finite(velocity, this, "spawn velocity");
+
             // Create new animation with specified or random starting frame
             int frameToUse = startFrame >= 0 ? startFrame : Utils.RandomIntRange(0, _particleAnimation.Frames.Count);
             Animation particleAnim = new (

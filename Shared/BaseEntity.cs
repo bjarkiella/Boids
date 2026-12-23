@@ -6,14 +6,23 @@ namespace Boids.Shared
 {
     internal class BaseEntity 
     {
+        private Vector2 _position;
         private Vector2 _velocity;
         private Vector2 _fallbackHeading = new(1,0);
 
         public Texture2D Texture { get; }
-        public Vector2 Position { get; set; }
+        // The setters are where a NaN or infinity is born, so the finite check sits here
+        public Vector2 Position {
+            get => _position;
+            set {
+                Invariants.Finite(value, this, "position");
+                _position = value;
+            }
+        }
         public Vector2 Velocity { 
             get => _velocity; 
             set{
+                Invariants.Finite(value, this, "velocity");
                 _velocity = value;
                 if (_velocity.LengthSquared() > Constants.ZeroCompare) _fallbackHeading = Vector2.Normalize(Velocity);
             } 
