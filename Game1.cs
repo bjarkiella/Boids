@@ -121,15 +121,22 @@ namespace Boids
 
         protected override void Update(GameTime gameTime)
         {
-            Time.Update(gameTime);
-
-            KeyboardState current = Keyboard.GetState();
-
             if (GamePad.GetState(PlayerIndex.One).Buttons.Back == ButtonState.Pressed)
             {
                 Exit();
             }
-            if (Keyboard.GetState().IsKeyDown(Keys.Escape))
+
+            UpdateFrame(gameTime, Keyboard.GetState());
+
+            base.Update(gameTime);
+        }
+
+        // One game frame. Every keyboard read in the frame goes through current, so agent mode can feed its own keys.
+        private void UpdateFrame(GameTime gameTime, KeyboardState current)
+        {
+            Time.Update(gameTime);
+
+            if (current.IsKeyDown(Keys.Escape))
             {
                 _gamemode = GameMode.None;
                 SetupStartup();
@@ -166,8 +173,6 @@ namespace Boids
                     break;
             }
             _prevKeyboardState = current; // Used to keep track if key is pressed multiple times
-
-            base.Update(gameTime);
         }
         private void SetupStartup()
         {
