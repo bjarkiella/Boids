@@ -16,5 +16,8 @@ namespace Boids.Player
         public const float sprintCoolDown = 5f;
         public const float wallProx = 0.03f;
         public const float cloudTransSpeed = 6.0f;
+        public const float OpenOpacity = 1.0f;
+        public const float TreeOpacity = 0.7f;
+        public const float CloudOpacity = 0.4f;
     }
 }

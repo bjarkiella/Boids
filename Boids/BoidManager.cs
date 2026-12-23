@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Boids.Shared;
@@ -24,7 +23,7 @@ namespace Boids.Boids
         {
             Vector2 spawnPoint = Utils.RandomSpawnPosition();
             Vector2 spawnVel = Utils.InitialVelocity(Utils.RandomAngle(), Utils.RandomSpeed());
-            int randomStart = Random.Shared.Next(0, _frames.Count);
+            int randomStart = Utils.RandomIntRange(0, _frames.Count);
             Animation boidAnimation = new (_boidTexture,_frames,_frameDuration,true,randomStart);
             BoidEntity newBoid = new (boidAnimation, _resources, spawnPoint, spawnVel, BoidConstants.visionFactor);
             _boids.Add(newBoid);

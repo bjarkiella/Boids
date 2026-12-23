@@ -36,7 +36,7 @@ namespace Boids.Particles
 
             float alpha = 1.0f - (_age / _lifetime);
             Color color = Color.White * alpha;
-            float scale = Utils.RandomFloatRange(0.5f,3.0f);
+            float scale = Utils.CosmeticFloatRange(0.5f,3.0f);
 
             Vector2 origin = new(_animation.FrameWidth/2f, _animation.FrameHeight/2f);
             sb.Draw(_animation.Texture, Position, _animation.CurrentFrame, color,_rotation,origin,scale,SpriteEffects.None,0f);

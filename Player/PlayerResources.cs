@@ -11,10 +11,15 @@ namespace Boids.Player
         public Animation PlayerAnimation { get; private set; }
         public Animation SprintParticleAnimation { get; private set; }
 
-        public static PlayerResources Load(ContentManager content)
+        public static PlayerResources Load(ContentManager content) =>
+            Build(content.Load<Texture2D>("Birdies"), content.Load<Texture2D>("effects"));
+
+        // Same frames with null textures: gameplay reads only frame rectangles, textures matter only in Draw.
+        internal static PlayerResources Headless() => Build(birdiesSheet: null, particleSheet: null);
+
+        private static PlayerResources Build(Texture2D birdiesSheet, Texture2D particleSheet)
         {
             // Player animation
-            Texture2D birdiesSheet = content.Load<Texture2D>("Birdies");
             int frameCount = 5;
             int frameWidth = 28;
             int frameHeight = 25;
@@ -24,7 +29,6 @@ namespace Boids.Player
             Animation playerAnimation = new(birdiesSheet, playerFrames, 0.1f, true);
 
             // Particles - Sprint
-            Texture2D particleSheet = content.Load<Texture2D>("effects");
             List<Rectangle> sprintParticles = [
                 new Rectangle(x:131,y:130,width:26,height:28),
                 new Rectangle(x:164,y:130,width:26,height:28),

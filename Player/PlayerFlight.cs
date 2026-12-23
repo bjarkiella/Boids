@@ -15,7 +15,11 @@ namespace Boids.Player
         private float _sprintCoolDown = 0f;
 
         public FlightMode Mode { get; private set; } = FlightMode.Cruise;
-        public float Opacity { get; private set; } = 1.0f;
+        public float Opacity { get; private set; } = PlayerConstants.OpenOpacity;
+
+        // Opacity eases toward one of the terrain targets, so it never leaves their range
+        internal static float MinOpacity => MathF.Min(PlayerConstants.OpenOpacity, MathF.Min(PlayerConstants.TreeOpacity, PlayerConstants.CloudOpacity));
+        internal static float MaxOpacity => MathF.Max(PlayerConstants.OpenOpacity, MathF.Max(PlayerConstants.TreeOpacity, PlayerConstants.CloudOpacity));
 
         private float AccFactor => Mode == FlightMode.Sprint ? PlayerConstants.sprintAcc : 1f;
         private float SpeedFactor => Mode == FlightMode.Sprint ? PlayerConstants.sprintSpeed : 1f;
@@ -86,11 +90,11 @@ namespace Boids.Player
 
         private void UpdateOpacity(TerrainContact terrain)
         {
-            float targetOpacity = 1.0f;
+            float targetOpacity = PlayerConstants.OpenOpacity;
             if (terrain.InTrees)
-                targetOpacity = 0.7f;
+                targetOpacity = PlayerConstants.TreeOpacity;
             else if (terrain.InCloud)
-                targetOpacity = 0.4f;
+                targetOpacity = PlayerConstants.CloudOpacity;
             float maxChange = PlayerConstants.cloudTransSpeed * Time.Delta;
             Opacity = Math.Clamp(targetOpacity, Opacity - maxChange, Opacity + maxChange);
         }

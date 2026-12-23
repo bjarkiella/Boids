@@ -9,6 +9,7 @@ using Gum.Wireframe;
 using Boids.Shared;
 using Boids.Boids;
 using Boids.Player;
+using Boids.Rounds;
 using Boids.ui;
 using Boids.Background;
 using Boids.Sound;
@@ -23,7 +24,7 @@ namespace Boids
         GumService Gum => GumService.Default;
         KeyboardState _prevKeyboardState;
         BoidManager _boidManager;
-        PlayerEntity _player;
+        PlayerRound _playerRound;
 
         BackgroundManager _backgroundManager;
         BoidResources _boidResources;
@@ -150,15 +151,8 @@ namespace Boids
 
                     List<Rectangle> cloudBounds = _backgroundManager.GetCloudBounds();
                     List<Rectangle> treeBounds = _backgroundManager.GetTreeBounds();
-                    _player.Update(PlayerInput.From(current, _prevKeyboardState),cloudBounds,treeBounds);
-                    PredatorSnapshot predator = new(_player.Position, _player.EatRadius, _player.EatBoid, _player.OpacityFactor);
-                    _boidManager.Update(predator);
-                    
-                    if (_boidManager.ListOfBoids != null)
-                    {
-                        int boidsNumber = _boidManager.ListOfBoids.Count;
-                        _boidCountUI.UpdateBoidCountDisplay(boidsNumber);
-                    }
+                    _playerRound.Step(PlayerInput.From(current, _prevKeyboardState),cloudBounds,treeBounds);
+                    _boidCountUI.UpdateBoidCountDisplay(_playerRound.Boids.Count);
 
                     _timerUI.UpdateTimer();
                     break;
@@ -239,10 +233,8 @@ namespace Boids
 
             _backgroundManager.InitializeStaticTrees();
 
-            // Textures, boids and player initialized
-            _player = new PlayerEntity(_playerResources, new Vector2(Constants.ActiveWidth / 2, Constants.ActiveHeight / 2), new Vector2(0, 0),PlayerConstants.eatRadiusFactor);
-            _boidManager = new BoidManager(_boidResources);
-            for (int i = 0; i < 150; i++) _boidManager.SpawnBoid();
+            // Player and boids initialized
+            _playerRound = new PlayerRound(_playerResources, _boidResources);
 
             // Syncing Canvas to re-size
             UIUtils.UpdateUISize(Window.ClientBounds.Width,Window.ClientBounds.Height);
@@ -300,8 +292,7 @@ namespace Boids
                             rasterizerState: null,
                             effect: null
                             );
-                    _player.Draw(_spriteBatch);
-                    _boidManager.Draw(_spriteBatch);
+                    _playerRound.Draw(_spriteBatch);
                     _spriteBatch.End();
                     break;
             }
