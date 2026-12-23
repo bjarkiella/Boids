@@ -22,11 +22,14 @@
       <LogicalName>Icon.bmp</LogicalName>
     </EmbeddedResource>
   </ItemGroup>
-  <!-- Boids.Tests sits inside this project's folder, so keep the default globs out of it. -->
+  <!-- Boids.Tests and Boids.Bench sit inside this project's folder, so keep the default globs out of them. -->
   <ItemGroup>
     <Compile Remove="Boids.Tests/**" />
     <None Remove="Boids.Tests/**" />
     <InternalsVisibleTo Include="Boids.Tests" />
+    <Compile Remove="Boids.Bench/**" />
+    <None Remove="Boids.Bench/**" />
+    <InternalsVisibleTo Include="Boids.Bench" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Gum.MonoGame" Version="2025.8.4.1" />

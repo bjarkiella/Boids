@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <!-- The release workflow publishes the whole solution; keep the benchmark out of the game's output. -->
+    <IsPublishable>false</IsPublishable>
+    <!-- Match the game: Boids.csproj turns tiered compilation off, so code runs fully optimised from the first call. -->
+    <TieredCompilation>false</TieredCompilation>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Boids.csproj" />
+  </ItemGroup>
+</Project>
