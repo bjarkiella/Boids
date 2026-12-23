@@ -90,6 +90,7 @@ namespace Boids.Agent
         private static AgentRequest Build(AgentCommand command, Fields f) => command switch
         {
             AgentCommand.Click => new(command) { Target = f.String("target", required: true) },
+            AgentCommand.Slider => new(command) { Name = f.String("name", required: true), Value = f.Number("value") },
             AgentCommand.Hold => Hold(f),
             AgentCommand.Press => new(command) { Keys = f.Keys("keys", required: true, allowEmpty: false), Frames = 1 },
             AgentCommand.Step => new(command) { Frames = f.Frames() },
@@ -161,6 +162,15 @@ namespace Boids.Agent
                         || frames < 1 || frames > AgentConstants.MaxFramesPerRequest)
                     throw new AgentProtocolException($"{Cmd} field 'frames' must be an integer from 1 to {AgentConstants.MaxFramesPerRequest}");
                 return frames;
+            }
+
+            internal double Number(string name)
+            {
+                Take(name, out JsonElement value, required: true);
+                // A literal such as 1e400 parses as infinity; only finite values reach the game
+                if (value.ValueKind != JsonValueKind.Number || !value.TryGetDouble(out double number) || !double.IsFinite(number))
+                    throw new AgentProtocolException($"{Cmd} field '{name}' must be a finite number");
+                return number;
             }
 
             internal bool Detail()

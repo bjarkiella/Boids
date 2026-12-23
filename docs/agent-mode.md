@@ -41,6 +41,7 @@ If the first line of a connection is malformed, the connection closes after that
 | `hello` | | `{ok, version, seed, mode, frame, artifacts, caps}` |
 | `ui` | | `{ok, mode, buttons:[{text, enabled}], sliders:[{name, value, min, max}]}` |
 | `click` | `target` | `{ok, mode}` |
+| `slider` | `name`, `value` | `{ok, mode, name, value}` |
 | `hold` | `keys[]`, `frames`, `pressFirst[]?` | `{ok, frame, mode}` |
 | `press` | `keys[]` | same as `hold` with 1 frame |
 | `step` | `frames` | `{ok, frame, mode}`; no keys held |
@@ -57,11 +58,16 @@ If the first line of a connection is malformed, the connection closes after that
 - **`click`** clicks the first visible button whose text matches exactly, through Gum's `PerformClick`. It runs no frame.
   Clicking `Exit` ends the game after the reply.
 - **`ui`** lists visible buttons with text and every slider. A slider is named after the label before it (`Cohesion`, `Music`).
+- **`slider`** sets the first visible slider with that name to `value`, as a drag would: its change handler runs
+  (Simulation's sliders tune the flock; Options' volume sliders show a popup with an `OK` button and spring back to 50).
+  It runs no frame. A value outside the slider's range is refused, not clamped. The reply's `value` is the slider's
+  value after its handler ran, or `null` if the handler hid the slider. Gum reads the real mouse, so this is the only way agent mode moves a slider.
 - **`restart`** keeps the current seed when `seed` is missing and enters `None` (the startup menu) when `mode` is missing.
   The launch counts as `restart {seed, mode:"None"}`.
 - **`screenshot`** renders the current frame off screen at 1280×720 and writes a PNG. `path` must end in `.png`;
   a relative path resolves against the artifacts directory. The reply holds the absolute path.
   A file-system failure gets an error; an exception while drawing faults the session like an assert, with `event:"crash"`.
+- **`hello.version`** is the protocol version: 1 at first, 2 since `slider` exists.
 - **`hello.caps`** reports `frameSeconds`, `maxFramesPerRequest`, `maxKeysPerRequest`, `maxLineBytes` and `maxSimulationBoids`.
 
 ### `state`
@@ -102,7 +108,7 @@ These rules keep it so:
 
 ## Asserts and the faulted state
 
-Agent mode sets `Invariants.Strict` before any round exists, in Debug and Release. When a frame (or a `click` or `restart`)
+Agent mode sets `Invariants.Strict` before any round exists, in Debug and Release. When a frame (or a `click`, `slider` or `restart`)
 throws, the command answers
 
 ```
@@ -111,7 +117,7 @@ throws, the command answers
 
 - `event` is `assert` for an `InvariantViolationException` and `crash` for any other exception, which also carries `type`.
 - `msg` is the exception message. `frame` is the frame that failed: frames completed so far, plus one if a frame was running.
-- `repro` lists the commands since the last restart that change the game (`click`, `hold`, `press`, `step`), starting with
+- `repro` lists the commands since the last restart that change the game (`click`, `slider`, `hold`, `press`, `step`), starting with
   that restart and ending with the failing command, which may also be a `screenshot` whose drawing threw.
   Sent to a fresh game, they replay the failure. Past 100 000 entries recording stops and the reply adds `reproTruncated:true`.
 
