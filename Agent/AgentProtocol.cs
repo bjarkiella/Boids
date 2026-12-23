@@ -28,7 +28,7 @@ namespace Boids.Agent
             ["Simulation"] = Game1.GameMode.Simulation,
         };
 
-        private static readonly JsonDocumentOptions _jsonOptions = new() { MaxDepth = 4 };
+        private static readonly JsonDocumentOptions _jsonOptions = new() { MaxDepth = AgentConstants.MaxJsonDepth };
 
         // Replies are never embedded in HTML, so keep "+10" and "∞" readable instead of \u-escaping them
         private static readonly JsonSerializerOptions _replyOptions = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
@@ -108,7 +108,7 @@ namespace Boids.Agent
                 PressFirst = f.Keys("pressFirst", required: false),
             };
             // The first frame holds both lists
-            if (request.Keys.Union(request.PressFirst).Count() > AgentConstants.MaxKeysPerRequest)
+            if (request.FirstFrameKeys.Count > AgentConstants.MaxKeysPerRequest)
                 throw new AgentProtocolException($"hold takes at most {AgentConstants.MaxKeysPerRequest} distinct keys across 'keys' and 'pressFirst'");
             return request;
         }

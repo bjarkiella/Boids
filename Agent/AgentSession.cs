@@ -107,8 +107,7 @@ namespace Boids.Agent
                 case AgentCommand.Press:
                 case AgentCommand.Step:
                     Record(request);
-                    Keys[] keys = [.. request.Keys];
-                    _job = new FrameJob(call, [.. keys.Union(request.PressFirst)], keys, request.Frames);
+                    _job = new FrameJob(call, [.. request.FirstFrameKeys], [.. request.Keys], request.Frames);
                     break;
                 case AgentCommand.State:
                     JsonObject state = AgentState.Build(game, Frame, Seed, request.FullDetail);

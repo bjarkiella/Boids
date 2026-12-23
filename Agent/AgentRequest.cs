@@ -12,6 +12,9 @@ namespace Boids.Agent
     {
         internal IReadOnlyList<Keys> Keys { get; init; } = [];
         internal IReadOnlyList<Keys> PressFirst { get; init; } = [];
+
+        // Held on a frame command's first frame
+        internal IReadOnlyList<Keys> FirstFrameKeys => [.. Keys.Union(PressFirst)];
         internal int Frames { get; init; }
         internal string Target { get; init; }
         internal bool FullDetail { get; init; }

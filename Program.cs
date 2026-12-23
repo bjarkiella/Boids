@@ -18,7 +18,7 @@ namespace Boids
             catch (ArgumentException ex)
             {
                 Console.Error.WriteLine($"Boids: {ex.Message}");
-                Console.Error.WriteLine(AgentOptions.Usage);
+                Console.Error.WriteLine(AgentConstants.Usage);
                 return 2;
             }
 

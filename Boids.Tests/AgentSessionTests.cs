@@ -315,7 +315,7 @@ namespace Boids.Tests
         [InlineData(float.NegativeInfinity, "\"-Infinity\"")]
         public void StateNumbersThatJsonCannotHoldBecomeStrings(float value, string json)
         {
-            Assert.Equal(json, AgentState.Num(value).ToJsonString());
+            Assert.Equal(json, AgentState.FloatOrName(value).ToJsonString());
         }
 
         [Fact]

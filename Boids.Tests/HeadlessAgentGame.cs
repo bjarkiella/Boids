@@ -112,7 +112,6 @@ namespace Boids.Tests
         internal HeadlessAgentGame Game { get; } = new();
         internal AgentSession Session { get; }
         internal string ArtifactsDir { get; }
-        internal int MaxFramesPerTick { get; set; } = AgentConstants.MaxFramesPerTick;
 
         internal AgentDriver(int seed = 1234)
         {
@@ -132,7 +131,7 @@ namespace Boids.Tests
         {
             AgentCall call = Queue(line);
             for (int tick = 0; tick < 10_000 && !call.Response.IsCompleted; tick++)
-                Session.Tick(MaxFramesPerTick, () => false);
+                Session.Tick(AgentConstants.MaxFramesPerTick, () => false);
             Assert.True(call.Response.IsCompleted, $"no reply to {line}");
             return JsonNode.Parse(call.Response.Result).AsObject();
         }

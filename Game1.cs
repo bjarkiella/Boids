@@ -154,19 +154,18 @@ namespace Boids
 
         protected override void Update(GameTime gameTime)
         {
-            if (GamePad.GetState(PlayerIndex.One).Buttons.Back == ButtonState.Pressed)
-            {
-                Exit();
-            }
-
             if (_agent != null)
             {
-                // Frames advance only on agent commands, through UpdateFrame, at a fixed dt
+                // Frames advance only on agent commands, through UpdateFrame, at a fixed dt. Only quit (or the Exit button) ends the game.
                 _agent.Tick();
                 if (_agent.QuitRequested) Exit();
             }
             else
             {
+                if (GamePad.GetState(PlayerIndex.One).Buttons.Back == ButtonState.Pressed)
+                {
+                    Exit();
+                }
                 UpdateFrame(gameTime, Keyboard.GetState());
             }
 

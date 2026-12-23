@@ -11,8 +11,6 @@ namespace Boids.Agent
     // waits for each reply before its next request is read.
     internal sealed class AgentServer : IDisposable
     {
-        private static readonly TimeSpan _flushGrace = TimeSpan.FromSeconds(1);
-
         private readonly TcpListener _listener;
         private readonly Action<AgentCall> _enqueue;
         private readonly ManualResetEventSlim _idle = new(true);
@@ -24,7 +22,7 @@ namespace Boids.Agent
         {
             _enqueue = enqueue;
             _listener = new TcpListener(IPAddress.Loopback, port);
-            _listener.Start(backlog: 4);
+            _listener.Start(AgentConstants.AcceptBacklog);
             new Thread(AcceptLoop) { IsBackground = true, Name = "agent-accept" }.Start();
         }
 
@@ -45,7 +43,7 @@ namespace Boids.Agent
                 {
                     // Usually one aborted handshake; the pause keeps a lasting failure (no free descriptors) from spinning
                     Console.Error.WriteLine($"Agent socket accept failed: {ex.Message}");
-                    Thread.Sleep(100);
+                    Thread.Sleep(AgentConstants.AcceptRetryDelay);
                     continue;
                 }
 
@@ -140,7 +138,7 @@ namespace Boids.Agent
         {
             _stopping = true;
             _listener.Stop();
-            _idle.Wait(_flushGrace);
+            _idle.Wait(AgentConstants.FlushGrace);
             Interlocked.Exchange(ref _client, null)?.Dispose();
         }
     }

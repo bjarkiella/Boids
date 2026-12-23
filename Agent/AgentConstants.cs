@@ -7,6 +7,9 @@ namespace Boids.Agent
     {
         public const int ProtocolVersion = 1;
         public const int DefaultPort = 47800;
+        public const int MinPort = 1;
+        public const int MaxPort = 65535;
+        public const string Usage = "usage: Boids [--agent [--port <1-65535>] [--seed <int>] [--artifacts <dir>]]";
 
         public const int MaxLineBytes = 64 * 1024;
         public const int MaxFramesPerRequest = 3600;
@@ -26,5 +29,13 @@ namespace Boids.Agent
         // Every agent frame lasts exactly this long; the client never picks dt
         public static readonly TimeSpan FrameTime = TimeSpan.FromTicks(TimeSpan.TicksPerSecond / 60);
 
+        // Requests are flat objects holding at most arrays of key names
+        public const int MaxJsonDepth = 4;
+
+        // Socket: pending connections, the pause after a failed accept, and how long shutdown waits to flush the last reply
+        public const int AcceptBacklog = 4;
+        public static readonly TimeSpan AcceptRetryDelay = TimeSpan.FromMilliseconds(100);
+        public static readonly TimeSpan FlushGrace = TimeSpan.FromSeconds(1);
+        public const int ReadChunkBytes = 4096;
     }
 }

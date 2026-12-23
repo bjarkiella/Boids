@@ -29,7 +29,7 @@ namespace Boids.Agent
             {
                 JsonArray list = [];
                 foreach (BoidEntity b in boids)
-                    list.Add(new JsonObject { ["x"] = Num(b.Position.X), ["y"] = Num(b.Position.Y), ["vx"] = Num(b.Velocity.X), ["vy"] = Num(b.Velocity.Y) });
+                    list.Add(Motion(b));
                 boidsJson["list"] = list;
             }
 
@@ -52,18 +52,21 @@ namespace Boids.Agent
         private static JsonObject PlayerJson(PlayerEntity player, List<Rectangle> clouds, List<Rectangle> trees)
         {
             TerrainContact terrain = TerrainContact.From(player.PlayerBox, clouds, trees);
-            return new JsonObject
-            {
-                ["x"] = Num(player.Position.X),
-                ["y"] = Num(player.Position.Y),
-                ["vx"] = Num(player.Velocity.X),
-                ["vy"] = Num(player.Velocity.Y),
-                ["flight"] = player.FlightMode.ToString(),
-                ["opacity"] = Num(player.OpacityFactor),
-                ["inCloud"] = terrain.InCloud,
-                ["inTrees"] = terrain.InTrees,
-            };
+            JsonObject json = Motion(player);
+            json["flight"] = player.FlightMode.ToString();
+            json["opacity"] = FloatOrName(player.OpacityFactor);
+            json["inCloud"] = terrain.InCloud;
+            json["inTrees"] = terrain.InTrees;
+            return json;
         }
+
+        private static JsonObject Motion(BaseEntity entity) => new()
+        {
+            ["x"] = FloatOrName(entity.Position.X),
+            ["y"] = FloatOrName(entity.Position.Y),
+            ["vx"] = FloatOrName(entity.Velocity.X),
+            ["vy"] = FloatOrName(entity.Velocity.Y),
+        };
 
         // Boids that would flee if the frame ran now: within their sight, scaled by the player's opacity
         private static int CountInSight(PlayerEntity player, IReadOnlyList<BoidEntity> boids)
@@ -84,7 +87,7 @@ namespace Boids.Agent
         }
 
         // JSON has no NaN or infinity; send those as strings that Python's float() reads, so a state read after a fault still serialises
-        internal static JsonNode Num(float value) =>
+        internal static JsonNode FloatOrName(float value) =>
             float.IsFinite(value) ? JsonValue.Create(value)
             : JsonValue.Create(float.IsNaN(value) ? "NaN" : value > 0 ? "Infinity" : "-Infinity");
     }

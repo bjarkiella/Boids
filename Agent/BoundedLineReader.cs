@@ -9,7 +9,7 @@ namespace Boids.Agent
     // A longer line comes back as TooLong once its newline arrives; the bytes in between are dropped.
     internal sealed class BoundedLineReader(Stream stream, int maxBytes)
     {
-        private readonly byte[] _chunk = new byte[4096];
+        private readonly byte[] _chunk = new byte[AgentConstants.ReadChunkBytes];
         private readonly MemoryStream _line = new();
         private int _chunkLength;
         private int _chunkPosition;

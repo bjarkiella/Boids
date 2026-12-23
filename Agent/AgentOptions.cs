@@ -9,8 +9,6 @@ namespace Boids.Agent
     // ArtifactsDir is null unless --artifacts was given; AgentHost then makes a private temp directory.
     internal sealed record AgentOptions(bool Agent, int Port, int? Seed, string ArtifactsDir)
     {
-        internal const string Usage = "usage: Boids [--agent [--port <1-65535>] [--seed <int>] [--artifacts <dir>]]";
-
         internal static readonly AgentOptions Normal = new(false, AgentConstants.DefaultPort, null, null);
 
         internal static AgentOptions Parse(IReadOnlyList<string> args)
@@ -31,7 +29,7 @@ namespace Boids.Agent
                         break;
                     case "--port":
                         if (port != null) throw Twice(arg);
-                        port = ParseInt(arg, ValueOf(args, ref i), 1, 65535);
+                        port = ParseInt(arg, ValueOf(args, ref i), AgentConstants.MinPort, AgentConstants.MaxPort);
                         break;
                     case "--seed":
                         if (seed != null) throw Twice(arg);
