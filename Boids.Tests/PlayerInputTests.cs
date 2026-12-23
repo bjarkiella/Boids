@@ -1,5 +1,3 @@
-using System;
-using System.Linq;
 using Microsoft.Xna.Framework.Input;
 using Xunit;
 using Boids.Player;
@@ -8,7 +6,7 @@ namespace Boids.Tests
 {
     public class PlayerInputTests
     {
-        // pressed names the press flags expected set: "Sprint", "Eat", "Debug", comma-separated
+        // pressed names the one press flag expected set: "Sprint", "Eat", "Debug", or "" for none
         [Theory]
         [InlineData(Keys.LeftShift, true, false, "Sprint")]
         [InlineData(Keys.LeftShift, true, true, "")]       // held sprint key: no second sprint
@@ -24,10 +22,9 @@ namespace Boids.Tests
 
             PredatorIntent intent = PlayerInput.From(current, previous);
 
-            string[] expected = pressed.Split(',', StringSplitOptions.RemoveEmptyEntries);
-            Assert.Equal(expected.Contains("Sprint"), intent.SprintPressed);
-            Assert.Equal(expected.Contains("Eat"), intent.EatPressed);
-            Assert.Equal(expected.Contains("Debug"), intent.ToggleDebugPressed);
+            Assert.Equal(pressed == "Sprint", intent.SprintPressed);
+            Assert.Equal(pressed == "Eat", intent.EatPressed);
+            Assert.Equal(pressed == "Debug", intent.ToggleDebugPressed);
         }
 
         // The expected flags are a string because a public test method cannot take the internal enum.

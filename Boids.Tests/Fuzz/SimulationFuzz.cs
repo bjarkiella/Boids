@@ -8,8 +8,10 @@ using Boids.Shared;
 
 namespace Boids.Tests.Fuzz
 {
-    internal sealed record SimulationFailure(int Seed, int Frames, int Frame, string Message, Exception Error, IReadOnlyList<string> Log)
+    internal sealed record SimulationFailure(int Seed, int Frames, int Frame, Exception Error, IReadOnlyList<string> Log)
     {
+        internal string Message => Error.Message;
+
         public override string ToString()
         {
             StringBuilder text = new();
@@ -59,7 +61,7 @@ namespace Boids.Tests.Fuzz
             }
             catch (Exception e)
             {
-                return new SimulationFailure(seed, frames, frame, e.Message, e, log);
+                return new SimulationFailure(seed, frames, frame, e, log);
             }
             return null;
         }
@@ -74,13 +76,14 @@ namespace Boids.Tests.Fuzz
         // SimUI: cohesion, separation, alignment 0..5; min and max speed 50..400, set apart, so min can pass max
         private static void Tune(Random rng, List<string> log, int frame, bool all)
         {
-            int slider = all ? -1 : rng.Next(5);
+            int picked = all ? 0 : rng.Next(5);
+            bool Moves(int slider) => all || slider == picked;
             float Value(float min, float max) => MathF.Round(min + (float)rng.NextDouble() * (max - min), 1);
-            if (slider is -1 or 0) BoidConstants.CoheFactor = Value(BoidConstants.boidMinFactor, BoidConstants.boidMaxFactor);
-            if (slider is -1 or 1) BoidConstants.SepFactor = Value(BoidConstants.boidMinFactor, BoidConstants.boidMaxFactor);
-            if (slider is -1 or 2) BoidConstants.AlignFactor = Value(BoidConstants.boidMinFactor, BoidConstants.boidMaxFactor);
-            if (slider is -1 or 3) BoidConstants.MinSpeed = Value(SpeedSliderMin, SpeedSliderMax);
-            if (slider is -1 or 4) BoidConstants.MaxSpeed = Value(SpeedSliderMin, SpeedSliderMax);
+            if (Moves(0)) BoidConstants.CoheFactor = Value(BoidConstants.boidMinFactor, BoidConstants.boidMaxFactor);
+            if (Moves(1)) BoidConstants.SepFactor = Value(BoidConstants.boidMinFactor, BoidConstants.boidMaxFactor);
+            if (Moves(2)) BoidConstants.AlignFactor = Value(BoidConstants.boidMinFactor, BoidConstants.boidMaxFactor);
+            if (Moves(3)) BoidConstants.MinSpeed = Value(SpeedSliderMin, SpeedSliderMax);
+            if (Moves(4)) BoidConstants.MaxSpeed = Value(SpeedSliderMin, SpeedSliderMax);
             log.Add($"frame {frame}: cohesion {BoidConstants.CoheFactor}, separation {BoidConstants.SepFactor}, " +
                     $"alignment {BoidConstants.AlignFactor}, speed {BoidConstants.MinSpeed}..{BoidConstants.MaxSpeed}");
         }

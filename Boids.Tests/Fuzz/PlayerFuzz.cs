@@ -11,8 +11,10 @@ using Boids.Shared;
 namespace Boids.Tests.Fuzz
 {
     // Frame is the 1-based frame that threw (round.Frame + 1). Script runs up to and including that frame.
-    internal sealed record FuzzFailure(int Seed, FuzzTerrain Terrain, int Boids, int Frame, string Message, Exception Error, IReadOnlyList<Hold> Script)
+    internal sealed record FuzzFailure(int Seed, FuzzTerrain Terrain, int Boids, int Frame, Exception Error, IReadOnlyList<Hold> Script)
     {
+        internal string Message => Error.Message;
+
         // Shrinking keeps a candidate only when it breaks the same rule
         internal string Rule => Error is InvariantViolationException
             ? Message[..Message.IndexOf(": ", "Invariant violated: ".Length, StringComparison.Ordinal)]
@@ -40,7 +42,7 @@ namespace Boids.Tests.Fuzz
             catch (Exception e)
             {
                 int frame = round.Frame + 1;
-                return new FuzzFailure(seed, terrain, boids, frame, e.Message, e, IntentScript.Take(script, frame));
+                return new FuzzFailure(seed, terrain, boids, frame, e, IntentScript.Take(script, frame));
             }
             return null;
         }
@@ -60,7 +62,7 @@ namespace Boids.Tests.Fuzz
             Stopwatch clock = Stopwatch.StartNew();
             FuzzFailure best = failure;
 
-            bool TryRun(FuzzTerrain terrain, int boids, List<Hold> candidate)
+            bool TryRun(FuzzTerrain terrain, int boids, IReadOnlyList<Hold> candidate)
             {
                 if (clock.Elapsed > budget || candidate.Count == 0) return false;
                 FuzzFailure result = Run(best.Seed, terrain, boids, IntentScript.Normalize(candidate));
@@ -70,10 +72,10 @@ namespace Boids.Tests.Fuzz
             }
             bool Try(List<Hold> candidate) => TryRun(best.Terrain, best.Boids, candidate);
 
-            if (best.Boids > 0 && !TryRun(best.Terrain, 0, [.. best.Script]))
-                TryRun(best.Terrain, best.Boids / 2, [.. best.Script]);
+            if (best.Boids > 0 && !TryRun(best.Terrain, 0, best.Script))
+                TryRun(best.Terrain, best.Boids / 2, best.Script);
             if (best.Terrain != FuzzTerrain.None)
-                TryRun(FuzzTerrain.None, best.Boids, [.. best.Script]);
+                TryRun(FuzzTerrain.None, best.Boids, best.Script);
 
             bool progress = true;
             while (progress && clock.Elapsed < budget)

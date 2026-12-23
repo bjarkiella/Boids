@@ -12,10 +12,10 @@ namespace Boids.Tests
     {
         private const float Radius = 14f; // the player sprite is 28x25
         private readonly RestoreStatics _statics = new(); // xUnit builds and disposes the class per test
-
-        public void Dispose() => _statics.Dispose();
         private static readonly TerrainContact _open = new(InCloud: false, InTrees: false);
         private static readonly TerrainContact _trees = new(InCloud: false, InTrees: true);
+
+        public void Dispose() => _statics.Dispose();
 
         private sealed class Flyer
         {

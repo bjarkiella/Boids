@@ -19,8 +19,8 @@ namespace Boids.Tests.Fuzz
                 if (failure != null) failures.Add(failure);
             }
 
-            Assert.True(failures.Count == 0,
-                    failures.Count == 0 ? "" : PlayerFuzz.Report(failures, FuzzBudget.SeedCount, FuzzBudget.PlayerFrames, FuzzBudget.ShrinkTime));
+            if (failures.Count > 0)
+                Assert.Fail(PlayerFuzz.Report(failures, FuzzBudget.SeedCount, FuzzBudget.PlayerFrames, FuzzBudget.ShrinkTime));
         }
 
         [Fact]
@@ -31,8 +31,8 @@ namespace Boids.Tests.Fuzz
                 .Select(seed => SimulationFuzz.Run(seed, FuzzBudget.SimulationFrames))
                 .Where(f => f != null)];
 
-            Assert.True(failures.Count == 0,
-                    $"Simulation fuzz: {failures.Count} of {FuzzBudget.SeedCount} seeds failed ({FuzzBudget.SimulationFrames} frames each).\n" +
+            if (failures.Count > 0)
+                Assert.Fail($"Simulation fuzz: {failures.Count} of {FuzzBudget.SeedCount} seeds failed ({FuzzBudget.SimulationFrames} frames each).\n" +
                     string.Join("\n", failures));
         }
     }
