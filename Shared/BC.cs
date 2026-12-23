@@ -23,23 +23,28 @@ namespace Boids.Shared
             return new Vector2(dx, dy);
         }
 
-        public static float[] PosEdge(Vector2 position, float radius)
+        public const int EdgeCount = 4;
+
+        // Fills edgeList (EdgeCount long, indexed by Edge) with the distance from the entity's rim to each wall.
+        // Callers pass a stackalloc span: this runs a few times per boid per frame.
+        public static void PosEdge(Vector2 position, float radius, Span<float> edgeList)
         {
-            float[] edgeList;
-            edgeList = new float[4];
             edgeList[(int) Edge.Left] = position.X - radius;
             edgeList[(int) Edge.Right] = Constants.ActiveWidth - radius - position.X;
             edgeList[(int) Edge.Top] = position.Y - radius;
             edgeList[(int) Edge.Bottom] = Constants.ActiveHeight - radius - position.Y;
-            return edgeList;
-
         }
 
         public static Edge? ClosestEdge(Vector2 position, float radius, float proxRadius, float proxTrigger=0.03f)
         {
-            float[] edgeList = PosEdge(position,radius);
-            float minDist = Utils.MinValueArray(edgeList);
-            int idx = Array.IndexOf(edgeList,minDist);
+            Span<float> edgeList = stackalloc float[EdgeCount];
+            PosEdge(position, radius, edgeList);
+
+            // Ties go to the first edge in Edge order
+            int idx = 0;
+            for (int i = 1; i < EdgeCount; i++)
+                if (edgeList[i] < edgeList[idx]) idx = i;
+            float minDist = edgeList[idx];
             Edge closest = (Edge)idx;
 
             if (proxTrigger <= 0f) return closest;

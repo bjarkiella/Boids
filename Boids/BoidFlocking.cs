@@ -5,15 +5,13 @@ namespace Boids.Boids
 {
     internal static class BoidFlocking
     {
-        internal static void GatherNeighbours(ref Vector2 align, ref Vector2 center, ref Vector2 sep, BoidEntity checkBoid, BoidEntity otherBoid) {
+        // distanceSq and closeLenSq are squared lengths, so the hot loop needs no square root
+        internal static void GatherNeighbour(ref Vector2 align, ref Vector2 center, ref Vector2 sep, Vector2 distance, float distanceSq, float closeLenSq, Vector2 otherPosition, Vector2 otherVelocity) {
 
-            align += otherBoid.Velocity;
-            center += otherBoid.Position;
+            align += otherVelocity;
+            center += otherPosition;
 
-            float closeLen = checkBoid.CloseVision(); 
-            Vector2 distance = otherBoid.Position - checkBoid.Position;
-            float d = distance.Length();
-            if (d > Constants.ZeroCompare && d < closeLen) sep -=distance/(d*d);
+            if (distanceSq > Constants.ZeroCompare * Constants.ZeroCompare && distanceSq < closeLenSq) sep -= distance / distanceSq;
         }    
         internal static Vector2 FlockSteer(float neighbours, BoidEntity checkBoid, Vector2 align, Vector2 center, Vector2 sep, Vector2 steer)
         {

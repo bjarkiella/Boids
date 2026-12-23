@@ -7,6 +7,9 @@ namespace Boids.Boids
     public static class BoidConstants
 {
         public const float visionFactor = 20f; // If this is below 20, then boids get stuck to walls, relats to wallProx and wallTurn 
+        // Flocking neighbourhood in body radii. Kept apart from visionFactor, which also sets wall sensing and predator
+        // sight: a 20-radius neighbourhood spans about a fifth of the arena, so each boid would check a fifth of the flock.
+        public const float flockRadiusFactor = 6f;
         public const float boidMinFactor = 0f;
         public const float boidMaxFactor = 5f;
         public const float accFactor = 2f;
@@ -51,6 +54,12 @@ namespace Boids.Boids
             float visionRadius = radius * visionFactor;
             float visionCap = MathF.Min(Constants.ActiveWidth, Constants.ActiveHeight) / 2f;
             return MathF.Min(visionRadius, visionCap);
+        }
+
+        internal static float CalculateFlockRadius(Animation boidAnimation)
+        {
+            float radius = MathF.Max(boidAnimation.FrameWidth / 2f, boidAnimation.FrameHeight / 2f);
+            return MathF.Min(radius * flockRadiusFactor, CalculateBoidVisionRadius(boidAnimation));
         }
 }
 }

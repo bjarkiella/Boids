@@ -25,6 +25,8 @@ namespace Boids.Boids
         private Vector2 _escapeDir;
         private bool _fleeing = false;
         internal bool IsFleeing => _fleeing;
+        // Set when the predator catches the boid; BoidManager drops it from the list at the end of that frame
+        internal bool IsEaten { get; private set; }
         internal bool IsEscapingCorner => _accelFromCorner;
 
         public float SpeedFactor = 1f;
@@ -60,6 +62,7 @@ namespace Boids.Boids
         }
         internal Vector2 DeathByCake()
         {
+            IsEaten = true;
             return Position;  // Return death position for blood spawn
         }
         internal void Update()
@@ -193,12 +196,6 @@ namespace Boids.Boids
             }
             else if (edge!= null && _inTurn && !_accel) SteerFromEdge(edge);  // Here the boid is currently turning
 
-        }
-
-        internal bool InVisionRange(Vector2 pos) {
-            float distaSq = Vector2.DistanceSquared(Position,pos);
-            float vision = BoidVisionRadius();
-            return distaSq <= vision * vision;
         }
 
         internal void Draw(SpriteBatch sb)
