@@ -41,8 +41,11 @@ namespace Boids.Agent
                 {
                     return;
                 }
-                catch (SocketException)
+                catch (SocketException ex)
                 {
+                    // Usually one aborted handshake; the pause keeps a lasting failure (no free descriptors) from spinning
+                    Console.Error.WriteLine($"Agent socket accept failed: {ex.Message}");
+                    Thread.Sleep(100);
                     continue;
                 }
 
