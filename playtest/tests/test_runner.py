@@ -139,7 +139,7 @@ class Checks(unittest.TestCase):
         c = self.checks()
         c.on_sim_count("+10", 100, 110)
         c.on_sim_count("-100", 50, 0)
-        c.on_sim_count("+100", 950, 950)  # refused past the 1000 cap: not checked
+        c.on_sim_count("+100", 4950, 4950)  # refused past the 5000 cap: not checked
         self.assertEqual(dict(c.counts), {})
         c.on_sim_count("+10", 100, 100)
         self.assertEqual(list(c.counts), ["Simulation +N changed the count wrongly"])

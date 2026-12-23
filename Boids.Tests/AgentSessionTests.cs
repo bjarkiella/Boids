@@ -397,7 +397,7 @@ namespace Boids.Tests
         public void SimulationAddButtonsStopAtTheBoidCap()
         {
             AgentDriver driver = new();
-            driver.Game.SimulationBoids = 995;
+            driver.Game.SimulationBoids = 4995;
             driver.Send("""{"cmd":"restart","mode":"Simulation"}""");
 
             JsonObject withinCap = driver.Send("""{"cmd":"click","target":"+1"}""");
@@ -405,7 +405,7 @@ namespace Boids.Tests
 
             Assert.True((bool)withinCap["ok"]);
             Assert.False((bool)overCap["ok"]);
-            Assert.Contains("1000 boids", (string)overCap["error"]);
+            Assert.Contains("5000 boids", (string)overCap["error"]);
         }
 
         [Fact]

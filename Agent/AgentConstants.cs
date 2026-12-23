@@ -15,7 +15,8 @@ namespace Boids.Agent
         public const int MaxLineBytes = 64 * 1024;
         public const int MaxFramesPerRequest = 3600;
         public const int MaxKeysPerRequest = 16;
-        public const int MaxSimulationBoids = 1000;
+        // The flocking target: Boids.Bench puts 5000 boids at about 7 ms per update. playtest/runner.py mirrors it.
+        public const int MaxSimulationBoids = 5000;
         public const int MaxReproEntries = 100_000;
 
         // Each screenshot renders and encodes on the game thread and lands in temp storage, which may be RAM
