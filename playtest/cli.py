@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import math
 import os
 import random
 import shlex
@@ -16,8 +17,10 @@ from playtest import brains, issues, jev, personas as personas_mod, report, runn
 from playtest.launcher import DEFAULT_DLL, REPO_ROOT, Launcher, dotnet_command
 
 RUNS_DIR = REPO_ROOT / ".agent" / "Playtest" / "runs"
-DEFAULT_JEV_PER_RUN = 120
-DEFAULT_JEV_PER_BATCH = 300
+# The caps stop a runaway batch; they are not a cost limit (5000 requests is about $0.20 at the standard rate).
+# A glutton decides about 100 times per game minute, so 150 per minute keeps whole runs on Jev.
+DEFAULT_JEV_PER_RUN_MINUTE = 150
+DEFAULT_JEV_PER_BATCH = 5000
 DEFAULT_MIN_CONFIDENCE = 0.25
 
 
@@ -64,6 +67,8 @@ def cmd_run(args):
     out = Path(args.out) if args.out else RUNS_DIR / stamp
     out.mkdir(parents=True, exist_ok=True)
     frame_budget = max(1, round(args.minutes * 3600))
+    if args.jev_max_per_run is None:
+        args.jev_max_per_run = max(1, math.ceil(DEFAULT_JEV_PER_RUN_MINUTE * args.minutes))
 
     batch_budget = jev.Budget(args.jev_max_per_batch)
     client = jev.JevClient(key, model=args.model, timeout=args.jev_timeout) if key else None
@@ -155,7 +160,8 @@ def main(argv=None):
     r.add_argument("--max-run-seconds", type=float, default=900.0, help="wall-clock limit per run")
     r.add_argument("--min-confidence", type=float, default=DEFAULT_MIN_CONFIDENCE,
                    help="Jev answers below this confidence fall back to random")
-    r.add_argument("--jev-max-per-run", type=int, default=DEFAULT_JEV_PER_RUN)
+    r.add_argument("--jev-max-per-run", type=int,
+                   help=f"default {DEFAULT_JEV_PER_RUN_MINUTE} per game minute of --minutes")
     r.add_argument("--jev-max-per-batch", type=int, default=DEFAULT_JEV_PER_BATCH)
     r.add_argument("--jev-timeout", type=float, default=15.0, help="seconds per Jev HTTP request")
     r.add_argument("--model", default=jev.DEFAULT_MODEL)

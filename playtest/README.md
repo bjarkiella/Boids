@@ -60,12 +60,14 @@ The key is read from `TYPESAFE_API_KEY` and lives only in the client's Authoriza
 
 | Flag | Default | Meaning |
 |---|---|---|
-| `--jev-max-per-run` | 120 | Jev requests per run, judge included; the rest of the run is random |
-| `--jev-max-per-batch` | 300 | Jev requests for the whole batch, shared by all runs (judge requests count too) |
+| `--jev-max-per-run` | 150 per game minute | Jev requests per run, judge included; the rest of the run is random |
+| `--jev-max-per-batch` | 5000 | Jev requests for the whole batch, shared by all runs (judge requests count too) |
 | `--min-confidence` | 0.25 | below it, fall back to random |
 | `--jev-timeout` | 15 s | per HTTP request |
 
-Every HTTP attempt counts against the caps, retries included. In the first batch a request took about 900 input tokens and 180 ms (p95 300 ms). That makes 300 requests about $0.01 at the standard $0.042 per million input tokens. A glutton decides about 100 times per game minute, a hider 80, a wall-hugger 50 and a speedrunner 30, so the per-run cap binds on runs of more than a minute or two.
+Every HTTP attempt counts against the caps, retries included. In the first batch a request took about 900 input tokens and 180 ms (p95 300 ms). That makes 300 requests about $0.01 at the standard $0.042 per million input tokens, and a full default batch cap about $0.20. The caps stop a runaway batch; cost is not what limits a batch. A glutton decides about 100 times per game minute, a hider 80, a wall-hugger 50 and a speedrunner 30, so the per-run default keeps whole runs on Jev.
+
+Wall time is the real price: each decision waits for Jev, so a Jev glutton takes about 20 s per game minute against 3 s with the random brain. More `--parallel` games make up for it. TypeSafe's rate limits are not known here; a 429 or 529 gets one retry, then that decision falls back to random.
 
 ## Faults and issues
 
