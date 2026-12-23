@@ -27,6 +27,7 @@ namespace Boids.Player
 
         public float EatRadius => VisionRadius;
         public float OpacityFactor => _flight.Opacity;
+        internal FlightMode FlightMode => _flight.Mode;
         public bool EatBoid { get; private set; } = false;
         public Rectangle PlayerBox => new (
                 (int)(Position.X - Radius),
