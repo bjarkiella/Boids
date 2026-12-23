@@ -46,13 +46,14 @@ namespace Boids
             BoidConstants.ResetTuning();
             Time.Update(new GameTime(TimeSpan.Zero, AgentConstants.FrameTime));
             _prevKeyboardState = default;
+            // Until setup succeeds the game stays in the menu, which needs neither a round nor a flock
+            _gamemode = GameMode.None;
             _playerRound = null;
             _boidManager = null;
             // Options keeps popup state between visits; a fresh launch starts without it
             _optionsUI = null;
             LoadWorld();
 
-            _gamemode = mode;
             switch (mode)
             {
                 case GameMode.None:
@@ -67,6 +68,7 @@ namespace Boids
                 default:
                     throw new ArgumentException($"agent restart cannot enter {mode}", nameof(mode));
             }
+            _gamemode = mode;
         }
 
         void IAgentGame.AdvanceFrame(GameTime time, KeyboardState keys) => UpdateFrame(time, keys);
@@ -90,7 +92,8 @@ namespace Boids
                 GraphicsDevice.SetRenderTarget(null);
             }
 
-            string temporary = $"{path}.{Guid.NewGuid():N}.tmp";
+            // A short name, so a target name near the file-name limit still leaves room for it
+            string temporary = Path.Combine(Path.GetDirectoryName(path), $"{Guid.NewGuid():N}.tmp");
             try
             {
                 using (FileStream file = new(temporary, FileMode.CreateNew, FileAccess.Write))

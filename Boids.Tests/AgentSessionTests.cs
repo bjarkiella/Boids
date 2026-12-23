@@ -384,11 +384,14 @@ namespace Boids.Tests
         }
 
         [Fact]
-        public void ScreenshotsStopAtThePerLaunchCapAcrossRestarts()
+        public void ScreenshotAttemptsStopAtThePerLaunchCapAcrossRestarts()
         {
             AgentDriver driver = new();
-            for (int i = 0; i < 999; i++)
+            for (int i = 0; i < 998; i++)
                 driver.Send($$"""{"cmd":"screenshot","path":"{{i}}.png"}""");
+            driver.Game.ScreenshotFailure = new IOException("disk full");
+            driver.Send("""{"cmd":"screenshot","path":"failed.png"}""");
+            driver.Game.ScreenshotFailure = null;
             driver.Send("""{"cmd":"restart"}""");
 
             JsonObject last = driver.Send("""{"cmd":"screenshot","path":"last.png"}""");
@@ -396,7 +399,7 @@ namespace Boids.Tests
 
             Assert.True((bool)last["ok"]);
             Assert.False((bool)over["ok"]);
-            Assert.Contains("at most 1000 screenshots", (string)over["error"]);
+            Assert.Contains("at most 1000 screenshot attempts", (string)over["error"]);
         }
     }
 }

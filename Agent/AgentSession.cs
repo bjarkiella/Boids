@@ -236,7 +236,7 @@ namespace Boids.Agent
 
             if (_screenshots >= AgentConstants.MaxScreenshots)
             {
-                call.Reply(Error($"agent mode takes at most {AgentConstants.MaxScreenshots} screenshots per launch"));
+                call.Reply(Error($"agent mode takes at most {AgentConstants.MaxScreenshots} screenshot attempts per launch"));
                 return;
             }
 
@@ -249,6 +249,8 @@ namespace Boids.Agent
                 try
                 {
                     path = ArtifactPaths.Resolve(artifactsDir, call.Request.Path);
+                    // Counted once the path is accepted: a failed save still renders and may leave directories behind
+                    _screenshots++;
                     System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
                     game.SaveScreenshot(path);
                 }
@@ -264,7 +266,6 @@ namespace Boids.Agent
                 call.Reply(Error(error));
                 return;
             }
-            _screenshots++;
             call.Reply(new JsonObject { ["ok"] = true, ["path"] = path });
         }
 
