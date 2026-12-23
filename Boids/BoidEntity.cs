@@ -8,7 +8,6 @@ namespace Boids.Boids
 {
     internal class BoidEntity(
             Animation boidAnimation,
-            BoidResources resources,
             Vector2 position,
             Vector2 velocity,
             float visionFactor)
@@ -34,7 +33,6 @@ namespace Boids.Boids
         private float _alertCooldown = 0f;
 
         public readonly Animation _animation = boidAnimation;
-        public readonly ParticleManager _alertParticles = new(resources.AlertParticleAnimation);
 
         internal float BoidVisionRadius() => VisionRadius;
         // Measured on the sprite as drawn, so boids push apart before their sprites overlap
@@ -68,18 +66,18 @@ namespace Boids.Boids
         }
         internal void Update()
         {
-            _alertParticles.Update();
             if (_alertCooldown > 0f)
                 _alertCooldown -= Dt;
         }
-        internal void Alert()
+        // alertParticles is BoidManager's shared pool: a spawned mark stays where it was spawned and outlives the boid
+        internal void Alert(ParticleManager alertParticles)
         {
             if (_alertCooldown <= 0f)  // Only spawn when cooldown expired
             {
                 Vector2 offset = new (0, -_animation.FrameHeight / 2f);
                 
                 // Lifetime = 2 frames × 0.5s per frame = 1.0s
-                _alertParticles.SpawnParticles(
+                alertParticles.SpawnParticles(
                     Position + offset, 
                     Vector2.Zero, 
                     lifetime: 0.50f,  // Full animation duration
@@ -202,7 +200,6 @@ namespace Boids.Boids
         internal void Draw(SpriteBatch sb)
         {
             Vector2 origin = new (_animation.FrameWidth/2f, _animation.FrameHeight/2f);
-            _alertParticles.Draw(sb);
             if (Velocity.X >= 0)
                 sb.Draw(_animation.Texture, Position, _animation.CurrentFrame, Color.White, 0f, origin, BoidConstants.drawScale, SpriteEffects.None,0f);
             else if (Velocity.X < 0)

@@ -13,7 +13,7 @@ namespace Boids.Tests
             using RestoreStatics _ = new();
             HeadlessRound.UseArena(panelHeight: 0);
             BoidResources resources = BoidResources.Headless();
-            BoidEntity boid = new(resources.BoidAnimation, resources, new Vector2(100f, 100f), new Vector2(1f, 0f), BoidConstants.visionFactor);
+            BoidEntity boid = new(resources.BoidAnimation, new Vector2(100f, 100f), new Vector2(1f, 0f), BoidConstants.visionFactor);
 
             Assert.Equal(21f, boid.SeparationDistance());
         }

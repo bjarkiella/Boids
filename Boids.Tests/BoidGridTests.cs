@@ -117,7 +117,7 @@ namespace Boids.Tests
             BoidResources resources = BoidResources.Headless();
             List<BoidEntity> boids = [];
             foreach ((Vector2 position, Vector2 velocity) in layout)
-                boids.Add(new BoidEntity(resources.BoidAnimation, resources, position, velocity, BoidConstants.visionFactor));
+                boids.Add(new BoidEntity(resources.BoidAnimation, position, velocity, BoidConstants.visionFactor));
             return boids;
         }
 

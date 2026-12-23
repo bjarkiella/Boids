@@ -14,11 +14,11 @@ namespace Boids.Boids
         private readonly List<BoidEntity> _boids = []; 
         public IReadOnlyList<BoidEntity> ListOfBoids => _boids;
 
-        private readonly BoidResources _resources = resources;
         private readonly Texture2D _boidTexture = resources.BoidAnimation.Texture;
         private readonly List<Rectangle> _frames = resources.BoidAnimation.Frames;
         private readonly float _frameDuration = resources.BoidAnimation.FrameDuration;
         private readonly ParticleManager _bloodParticles = new(resources.BloodParticleAnimation);
+        private readonly ParticleManager _alertParticles = new(resources.AlertParticleAnimation);
         private readonly float _flockRadius = BoidConstants.CalculateFlockRadius(resources.BoidAnimation);
         private readonly BoidGrid _grid = new();
 
@@ -34,7 +34,7 @@ namespace Boids.Boids
             Vector2 spawnVel = Utils.InitialVelocity(Utils.RandomAngle(), Utils.RandomSpeed());
             int randomStart = Utils.RandomIntRange(0, _frames.Count);
             Animation boidAnimation = new (_boidTexture,_frames,_frameDuration,true,randomStart);
-            BoidEntity newBoid = new (boidAnimation, _resources, spawnPoint, spawnVel, BoidConstants.visionFactor);
+            BoidEntity newBoid = new (boidAnimation, spawnPoint, spawnVel, BoidConstants.visionFactor);
             _boids.Add(newBoid);
         }
         public void RemoveBoid()
@@ -93,7 +93,7 @@ namespace Boids.Boids
                 BoidReaction reaction = _reactions[i];
                 if (reaction != BoidReaction.Unaware)
                 {
-                    b.Alert();
+                    b.Alert(_alertParticles);
                     b.SteerFromPlayer(predator.Value.Position);
 
                     if (reaction == BoidReaction.Eaten)
@@ -122,8 +122,9 @@ namespace Boids.Boids
                 b.Integrate();
             }
             
-            // Update blood particles (they persist after boids die)
+            // Particles persist after boids die
             _bloodParticles.Update();
+            _alertParticles.Update();
             
             if (anyEaten) _boids.RemoveAll(b => b.IsEaten);
         }
@@ -135,6 +136,7 @@ namespace Boids.Boids
             {
                 b.Draw(sb);
             }
+            _alertParticles.Draw(sb);  // Alert marks over the boids
         }
     }
 }

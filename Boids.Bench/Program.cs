@@ -26,7 +26,8 @@ namespace Boids.Bench
             Constants.PHeight = Constants.DefaultPanelHeight;
             Invariants.Strict = true;
 
-            Console.WriteLine($"{"boids",7} {"frames",7} {"ms/frame",9} {"p95 ms",8} {"alloc KB/frame",15}");
+            // The median shrugs off frames slowed by other processes; compare it between runs on a busy machine
+            Console.WriteLine($"{"boids",7} {"frames",7} {"ms/frame",9} {"p50 ms",8} {"p95 ms",8} {"alloc KB/frame",15}");
             foreach (int count in counts) Run(count);
         }
 
@@ -62,8 +63,9 @@ namespace Boids.Bench
             double mean = 0;
             foreach (double s in samples) mean += s;
             mean /= samples.Count;
+            double p50 = samples[samples.Count / 2];
             double p95 = samples[(int)(samples.Count * 0.95)];
-            Console.WriteLine($"{count,7} {samples.Count,7} {mean,9:F2} {p95,8:F2} {allocBytes / 1024.0 / samples.Count,15:F1}");
+            Console.WriteLine($"{count,7} {samples.Count,7} {mean,9:F2} {p50,8:F2} {p95,8:F2} {allocBytes / 1024.0 / samples.Count,15:F1}");
         }
 
         private static void SetFrame(int frame) => Time.Update(new GameTime(FrameTime * frame, FrameTime));
