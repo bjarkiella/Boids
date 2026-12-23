@@ -178,9 +178,8 @@ namespace Boids.Agent
             call.Reply(new JsonObject { ["ok"] = true, ["mode"] = game.Mode.ToString() });
         }
 
-        // For a UI action that runs no frame and returns null or why the game refused it. Recorded first, so an
-        // action that trips an invariant is in its own repro; a refused one is dropped again and gets the error.
-        // Returns true only when the action ran; otherwise the call has its reply.
+        // Runs a UI action that returns null, or why the game refused it. Recorded first, so an action that
+        // trips an invariant is in its own repro; a refused one is dropped again. On false, the call has its reply.
         private bool RunRecorded(AgentCall call, Func<string> action)
         {
             bool recorded = Record(call.Request);
@@ -192,9 +191,8 @@ namespace Boids.Agent
             return false;
         }
 
-        // Sets a slider as a drag would, through its ValueChanged handlers. Like a click, it runs no frame.
-        // The reply's value is the slider's value afterwards: a handler may change it again (Options resets volume),
-        // or hide the slider, which leaves it null.
+        // Replies with the value read back: a handler may change it again (Options resets volume) or hide the
+        // slider, which leaves it null.
         private void Slider(AgentCall call)
         {
             AgentRequest request = call.Request;
