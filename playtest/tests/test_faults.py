@@ -51,6 +51,11 @@ class NormalizeStack(unittest.TestCase):
         self.assertEqual(faults.normalize_frame(line), "Boids.X.Y")
         self.assertIsNone(faults.normalize_frame("--- End of stack trace from previous location ---"))
 
+    def test_compiler_ordinals_do_not_split_a_bug(self):
+        for a, b in [("<Update>g__Check|12_0", "<Update>g__Check|13_1"), ("<>c__DisplayClass5_0.<Step>b__2", "<>c__DisplayClass7_0.<Step>b__4")]:
+            with self.subTest(a=a):
+                self.assertEqual(faults.normalize_frame(f"   at Boids.X.{a}(Int32 i)"), faults.normalize_frame(f"   at Boids.X.{b}(Int32 i)"))
+
 
 class StackHash(unittest.TestCase):
     def test_same_failure_elsewhere_hashes_the_same(self):

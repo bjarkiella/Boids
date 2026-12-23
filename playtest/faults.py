@@ -20,6 +20,7 @@ _PARAMS = re.compile(r"\(.*\)$")
 _ADDRESS = re.compile(r"0x[0-9a-fA-F]+")
 # Compiler-generated names carry ordinals that shift whenever the class changes: <Step>b__12_0, <>c__DisplayClass5_0
 _ORDINALS = re.compile(r"(__\w*?)\d+(_\d+)?")
+_LOCAL_FUNCTION = re.compile(r"\|\d+_\d+")          # local functions: <Update>g__Check|12_0
 
 
 def parse_rule(msg):
@@ -46,6 +47,7 @@ def normalize_frame(line):
     frame = _OFFSET.sub("", frame)
     frame = _PARAMS.sub("", frame)
     frame = _ADDRESS.sub("0x?", frame)
+    frame = _LOCAL_FUNCTION.sub("|N_N", frame)
     frame = _ORDINALS.sub(lambda g: g.group(1) + "N" + ("_N" if g.group(2) else ""), frame)
     return frame.strip()
 

@@ -106,6 +106,22 @@ class MacroCommands(unittest.TestCase):
     def test_command_builders_clamp_frames_to_the_protocol_range(self):
         self.assertEqual(macros.hold(["Up"], 5000)["frames"], macros.MAX_FRAMES)
         self.assertEqual(macros.step(0)["frames"], 1)
+        self.assertEqual(macros.hold(["Up"], 1)["frames"], 1)
+
+    def test_a_press_leaves_a_release_frame_before_the_next_press(self):
+        # pressFirst on a 1-frame hold would keep the key down into the next command's first frame: no new edge
+        self.assertEqual(macros.hold(["Up"], 1, press_first=["LeftShift"])["frames"], 2)
+        for name in ("sprint_stop_sprint", "idle_then_sprint", "sprint_dash", "spam_eat"):
+            for seed in range(30):
+                for cmd in run(name, state(boids=[(700, 360)]), seed):
+                    if cmd.get("pressFirst"):
+                        self.assertGreaterEqual(cmd["frames"], 2, (name, seed))
+
+    def test_hold_caps_distinct_keys_across_both_lists(self):
+        keys = [f"F{i}" for i in range(1, 17)]
+        cmd = macros.hold(keys + ["F1"], 5, press_first=["Space", "Space"])
+        self.assertEqual(cmd["pressFirst"], ["Space"])
+        self.assertEqual(len(cmd["keys"]) + len(cmd["pressFirst"]), macros.MAX_KEYS)
 
     def test_same_state_and_seed_give_the_same_commands(self):
         st = state(boids=[(700, 300), (720, 310)], clouds=[(100, 100, 80, 40)])

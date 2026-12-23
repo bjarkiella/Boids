@@ -20,6 +20,7 @@ LABEL_DESCRIPTION = "Filed automatically by the playtest bots (playtest/README.m
 DEFAULT_REPO = "bjarkiella/Boids"
 INLINE_REPRO_CHARS = 30000
 MAX_BODY_CHARS = 60000
+MAX_REPLAYS = 3
 
 
 def group_faults(records):
@@ -28,8 +29,9 @@ def group_faults(records):
     for rec in records:
         g = groups.get(rec["hash"])
         if g is None:
-            groups[rec["hash"]] = g = {"hash": rec["hash"], "fault": rec, "count": 0, "runs": []}
+            groups[rec["hash"]] = g = {"hash": rec["hash"], "fault": rec, "count": 0, "runs": [], "records": []}
         g["count"] += 1
+        g["records"].append(rec)
         g["runs"].append(f"{rec['persona']}/seed {rec['runSeed']}")
     return list(groups.values())
 
@@ -72,7 +74,10 @@ class GitHub:
         self._label_ready = False
 
     def _gh(self, *args, input_text=None):
-        code, out, err = self.run(["gh", *args, "--repo", self.repo], input_text)
+        try:
+            code, out, err = self.run(["gh", *args, "--repo", self.repo], input_text)
+        except OSError as ex:  # gh not installed
+            raise GhError(f"gh could not run: {ex}") from ex
         if code != 0:
             raise GhError(f"gh {args[0]} {args[1] if len(args) > 1 else ''} failed ({code}): {err.strip()[:300]}")
         return out
@@ -188,6 +193,21 @@ def issue_body(group, commit, replay_result, batch_name):
     return body
 
 
+def _replay_group(group, launcher):
+    """Replays up to MAX_REPLAYS of the group's repros, stopping at the first that reproduces. A repro can depend on
+    something the replay does not rebuild, while another run of the same bug replays fine. Returns the group
+    with that run as its `fault` (the issue then shows the repro that works) and the replay result."""
+    rep = None
+    for rec in group["records"][:MAX_REPLAYS]:
+        try:
+            rep = replay(rec["repro"], launcher, group["hash"])
+        except Exception as ex:
+            rep = {"reproduced": False, "hash": None, "reason": f"replay failed to start: {ex}"}
+        if rep.get("reproduced"):
+            return dict(group, fault=rec), rep
+    return group, rep
+
+
 def decide(replay_result, existing):
     """flaky (did not reproduce) | existing (an open issue has the hash) | file."""
     if not replay_result.get("reproduced"):
@@ -202,22 +222,24 @@ def process(groups, launcher, gh, batch_name, file_issues=True, commit=None, ech
     commit = commit or git_commit()
     outcomes = []
     for g in groups:
+        g, rep = _replay_group(g, launcher)
         f = g["fault"]
-        out = {"hash": g["hash"], "title": f["title"], "count": g["count"], "runs": g["runs"], "msg": f.get("msg")}
-        try:
-            rep = replay(f["repro"], launcher, g["hash"])
-        except Exception as ex:
-            rep = {"reproduced": False, "hash": None, "reason": f"replay failed to start: {ex}"}
-        out["replay"] = rep
+        title = jev.redact(f["title"])
+        out = {"hash": g["hash"], "title": title, "count": g["count"], "runs": g["runs"], "msg": f.get("msg"),
+               "replay": rep}
         existing = []
         if rep.get("reproduced"):
             try:
                 existing = gh.find_open(g["hash"])
             except GhError as ex:
-                out.update(action="gh_error", error=str(ex))
-                outcomes.append(out)
-                echo(f"{g['hash']}: gh search failed, not filed: {ex}")
-                continue
+                if file_issues:
+                    out.update(action="gh_error", error=str(ex))
+                    outcomes.append(out)
+                    echo(f"{g['hash']}: gh search failed, not filed: {ex}")
+                    continue
+                # A dry run still shows the issue; it just cannot say whether one is open already
+                out["ghError"] = str(ex)
+                echo(f"{g['hash']}: gh search failed ({ex}); dedupe against GitHub skipped")
         action = decide(rep, existing)
         out["action"] = action
         if action == "existing":
@@ -229,11 +251,11 @@ def process(groups, launcher, gh, batch_name, file_issues=True, commit=None, ech
             body = issue_body(g, commit, rep, batch_name)
             if not file_issues:
                 out["action"] = "dry_run"
-                out["wouldFile"] = {"title": f["title"], "label": LABEL, "body": body}
-                echo(f"--- would file (--no-file) ---\ntitle: {f['title']}\nlabel: {LABEL}\n{body}\n--- end ---")
+                out["wouldFile"] = {"title": title, "label": LABEL, "body": body}
+                echo(f"--- would file (--no-file) ---\ntitle: {title}\nlabel: {LABEL}\n{body}\n--- end ---")
             else:
                 try:
-                    url = gh.create(f["title"], body)
+                    url = gh.create(title, body)
                     out["issue"] = {"url": url}
                     echo(f"{g['hash']}: filed {url}")
                 except GhError as ex:

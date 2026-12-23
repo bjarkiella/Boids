@@ -188,6 +188,11 @@ def play(game, persona, seed, brain, rng, frame_budget, log, max_seconds=900.0):
             ctx.recent[-1]["eatenDuringMove"] = result["eaten"] - ctx.recent[-1].pop("eatenBefore")
         return view
 
+    def sample_eaten():
+        # Eaten so far at each 10 s of run frames, read at the first state after the mark
+        while ctx.frames >= len(result["eatenBy10s"]) * 600 + 600:
+            result["eatenBy10s"].append(result["eaten"])
+
     def finish(outcome, fault=None):
         result.update(outcome=outcome, frames=ctx.frames, moves=dict(moves), sources=dict(sources),
                       checks=dict(checks.counts), checkFirst=checks.first, modes=dict(result["modes"]),
@@ -210,6 +215,7 @@ def play(game, persona, seed, brain, rng, frame_budget, log, max_seconds=900.0):
                 result["errors"] += 1
                 return finish("error")
             view = observe(st)
+            sample_eaten()
             if view.mode == "Player" and view.boid_count == 0:
                 return finish("cleared")
 
@@ -224,6 +230,10 @@ def play(game, persona, seed, brain, rng, frame_budget, log, max_seconds=900.0):
                 if faults.is_fault(reply):
                     if cmd["cmd"] in ("hold", "step"):
                         ctx.frames += cmd["frames"]
+                    # A faulted game still answers state: count the bites of this move's earlier commands
+                    st = game.request({"cmd": "state"})
+                    if st.get("ok") is True:
+                        observe(st)
                     return finish("fault", reply)
                 if reply.get("ok") is not True:
                     result["errors"] += 1
@@ -243,12 +253,11 @@ def play(game, persona, seed, brain, rng, frame_budget, log, max_seconds=900.0):
                     view = View(after)
                 checks.on_reply(cmd, reply, view)
             ctx.recent.append({"move": decision.move, "mode": view.mode, "eatenBefore": result["eaten"]})
-            while ctx.frames >= len(result["eatenBy10s"]) * 600 + 600:
-                result["eatenBy10s"].append(result["eaten"])
         st = game.request({"cmd": "state"})
         log.write("state", reply=digest(st))
         if st.get("ok") is True:
             observe(st)
+            sample_eaten()
         return finish("time")
     except ProtocolError as ex:
         result["error"] = str(ex)
@@ -265,6 +274,10 @@ def fault_record(reply, result, log_path):
         "repro": reply.get("repro") or [], "reproTruncated": bool(reply.get("reproTruncated")),
         "persona": result["persona"], "brain": result["brain"], "runSeed": result["seed"], "log": str(log_path),
     }
+
+
+RETIRE_GAME_AFTER = ("died", "error", "wall_timeout", "runner_error")
+FAILED_OUTCOMES = ("died", "launch_failed", "runner_error")
 
 
 class Batch:
@@ -324,16 +337,26 @@ class Batch:
                                       "error": str(ex)}, None)
                         game = None
                         continue
-                self._one(game, persona, seed)
+                try:
+                    outcome = self._one(game, persona, seed)
+                except Exception as ex:  # a runner bug ends this job, not the worker and its queue
+                    outcome = "runner_error"
+                    self._record({"persona": persona.name, "seed": seed, "brain": "-", "outcome": outcome,
+                                  "error": jev.redact(f"{type(ex).__name__}: {ex}")}, None)
+                    self.echo(f"{persona.name}-seed{seed}: runner error {type(ex).__name__}: {ex}")
+                if outcome in RETIRE_GAME_AFTER:
+                    # The connection may be unusable (a reply timed out) even while the process lives
+                    self.launcher.stop(game)
+                    game = None
         finally:
             if game is not None:
                 self.launcher.stop(game)
 
     def _one(self, game, persona, seed):
         name = f"{persona.name}-seed{seed}"
-        log = RunLog(self.out_dir / f"{name}.jsonl")
         brain = self.make_brain(persona, seed)
         rng = random.Random(f"macro:{persona.name}:{seed}")
+        log = RunLog(self.out_dir / f"{name}.jsonl")
         try:
             log.write("start", persona=persona.name, seed=seed, brain=brain.name, port=game.port,
                       frameBudget=self.frame_budget, pid=os.getpid())
@@ -352,6 +375,7 @@ class Batch:
         if fault:
             msg += f" ({fault.get('event')}: {fault.get('msg')})"
         self.echo(msg)
+        return result["outcome"]
 
     def _record(self, result, fault, stats=None):
         with self._lock:

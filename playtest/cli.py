@@ -73,13 +73,19 @@ def cmd_run(args):
         rng = random.Random(f"brain:{persona.name}:{seed}")
         if args.brain == "random":
             return brains.RandomBrain(rng)
-        return brains.JevBrain(client, jev.RunBudget(batch_budget, args.jev_max_per_run), rng,
-                               args.min_confidence, shared)
+        # With --judge, one of the run's requests is kept for the judge, so the per-run cap holds for both
+        moves_cap = max(0, args.jev_max_per_run - (1 if args.judge else 0))
+        return brains.JevBrain(client, jev.RunBudget(batch_budget, moves_cap), rng, args.min_confidence, shared)
 
     def judge(persona, result):
+        if shared.get("disabled"):
+            return {"error": f"Jev off for this batch after {shared['disabled']}"}
         try:
-            return brains.judge_run(client, jev.RunBudget(batch_budget, 1), judge_summary(persona, result))
+            budget = jev.RunBudget(batch_budget, min(1, args.jev_max_per_run))
+            return brains.judge_run(client, budget, judge_summary(persona, result))
         except jev.JevError as ex:
+            if ex.auth:
+                shared["disabled"] = f"http {ex.status}"
             return {"error": ex.reason}
 
     config = {"personas": [p.name for p in chosen], "seeds": args.seeds, "brain": args.brain,
@@ -110,10 +116,10 @@ def cmd_run(args):
                or args.judge else None, "wallSeconds": round(time.monotonic() - started, 1)}
     report.write_summary(out / "summary.json", summary)
     text = report.render(summary)
-    (out / "report.md").write_text(jev.redact(text))
+    (out / "report.md").write_text(text)
     print(text)
     print(f"report: {out / 'report.md'}")
-    return 1 if any(r["outcome"] in ("died", "launch_failed") for r in results) else 0
+    return 1 if any(r["outcome"] in runner.FAILED_OUTCOMES for r in results) else 0
 
 
 def cmd_replay(args):

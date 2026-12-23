@@ -3,6 +3,8 @@
 import json
 from collections import Counter, defaultdict
 
+from playtest.jev import redact
+
 # Standard Jev price per input token (https://docs.typesafe.ai/models.md); output tokens are free
 USD_PER_INPUT_TOKEN = 0.042 / 1_000_000
 
@@ -46,7 +48,7 @@ def _band(c):
 
 def write_summary(path, summary):
     with open(path, "w", encoding="utf-8") as f:
-        json.dump(summary, f, indent=2, default=str)
+        f.write(redact(json.dumps(summary, indent=2, default=str)))
 
 
 def _mean(xs):
@@ -146,4 +148,4 @@ def render(summary):
         lines += ["", f"Judge errors: {len(judge_errors)} ({judge_errors[0]['judge']['error']})."]
 
     lines += ["", f"Logs: one JSONL per run next to this file; `summary.json` has every field."]
-    return "\n".join(lines) + "\n"
+    return redact("\n".join(lines) + "\n")

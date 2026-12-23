@@ -9,7 +9,9 @@ import unittest
 from pathlib import Path
 
 from playtest import brains, issues, personas, runner
-from playtest.launcher import Launcher
+from unittest import mock
+
+from playtest.launcher import LaunchError, Launcher
 from playtest.tests.test_issues import FakeGh
 
 FAKE = [sys.executable, str(Path(__file__).with_name("fake_game.py"))]
@@ -68,6 +70,27 @@ class Pipeline(unittest.TestCase):
         self.assertEqual(batch.faults, [])
         self.assertEqual(len(procs), 2)
         self.assertTrue(all(p.poll() is not None for p in procs))
+
+    def test_a_runner_error_ends_its_job_only(self):
+        def make_brain(persona, seed):
+            if seed == 1:
+                raise RuntimeError("boom")
+            return brains.RandomBrain(random.Random(seed))
+
+        with Launcher(FAKE) as launcher:
+            batch = runner.Batch(launcher, self.out, make_brain, 200, 1, echo=lambda m: None)
+            results = batch.run([(self.personas["hider"], 1), (self.personas["hider"], 2)])
+        self.assertEqual([r["outcome"] for r in results], ["runner_error", "time"])
+        self.assertIn("boom", results[0]["error"])
+
+    def test_games_do_not_get_the_jev_key(self):
+        probe = [sys.executable, "-c", "import os; print('KEY=' + os.environ.get('TYPESAFE_API_KEY', 'absent'))"]
+        with mock.patch.dict("os.environ", {"TYPESAFE_API_KEY": "ts-secret-probe"}):
+            launcher = Launcher(probe, log_dir=self.out / "games", hello_timeout=5)
+            with self.assertRaises(LaunchError):
+                launcher.start(1)
+        logs = "".join(p.read_text() for p in (self.out / "games").iterdir())
+        self.assertIn("KEY=absent", logs)
 
     def test_launcher_close_kills_running_games(self):
         launcher = Launcher(FAKE)

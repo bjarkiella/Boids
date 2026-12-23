@@ -93,6 +93,8 @@ class Fallback(unittest.TestCase):
             (FakeTransport(TimeoutError("timed out")), "network"),
             (FakeTransport((200, b"not json")), "bad_response"),
             (FakeTransport((200, b'{"answers":{}}')), "bad_response"),
+            (FakeTransport((200, b'[]')), "bad_response"),
+            (FakeTransport((200, b'{"usage":[],"answers":[]}')), "bad_response"),
             (FakeTransport((200, choice_body(choice="fly_to_moon"))), "bad_response"),
         ]
         for transport, kind in cases:

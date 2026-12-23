@@ -147,10 +147,14 @@ def travel_frames(distance, lo=6, hi=120):
 
 
 def hold(keys, frames, press_first=None):
-    frames = int(min(max(frames, 1), MAX_FRAMES))
-    cmd = {"cmd": "hold", "keys": list(keys)[:MAX_KEYS], "frames": frames}
+    """A hold command. With press_first it runs at least 2 frames, so the pressed keys are up on its last frame and
+    the next command's press is a new edge (a 1-frame press followed by another would read as one press)."""
+    press_first = list(dict.fromkeys(press_first or []))[:MAX_KEYS]
+    keys = [k for k in dict.fromkeys(keys) if k not in press_first][:MAX_KEYS - len(press_first)]
+    frames = int(min(max(frames, 2 if press_first else 1), MAX_FRAMES))
+    cmd = {"cmd": "hold", "keys": keys, "frames": frames}
     if press_first:
-        cmd["pressFirst"] = list(press_first)
+        cmd["pressFirst"] = press_first
     return cmd
 
 

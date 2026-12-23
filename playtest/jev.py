@@ -135,9 +135,12 @@ class JevClient:
                 text = raw.decode("utf-8", "replace")[:200] if raw else ""
                 raise JevError(redact(f"http {status}: {text}", self._key), status, attempts)
             try:
-                return json.loads(raw), attempts, time.monotonic() - started
+                response = json.loads(raw)
             except (json.JSONDecodeError, UnicodeDecodeError):
                 raise JevError("bad response: not JSON", status, attempts) from None
+            if not isinstance(response, dict):
+                raise JevError("bad response: not a JSON object", status, attempts)
+            return response, attempts, time.monotonic() - started
 
 
 def parse_choice(response, question, options):
@@ -171,8 +174,11 @@ def parse_noul(response, question):
 
 
 def usage(response):
-    u = response.get("usage") or {}
-    return int(u.get("input_tokens") or 0), int(u.get("output_tokens") or 0)
+    u = response.get("usage")
+    try:
+        return int(u.get("input_tokens") or 0), int(u.get("output_tokens") or 0)
+    except (AttributeError, TypeError, ValueError):
+        return 0, 0
 
 
 NEXT_MOVE_INSTRUCTIONS = (

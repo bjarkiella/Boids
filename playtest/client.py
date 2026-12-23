@@ -31,6 +31,9 @@ class GameClient:
     def __call__(self, cmd, **fields):
         return self.request({"cmd": cmd, **fields})
 
+    def settimeout(self, seconds):
+        self._sock.settimeout(seconds)
+
     def close(self):
         for closer in (self._reader.close, self._sock.close):
             try:

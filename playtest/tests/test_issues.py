@@ -140,6 +140,36 @@ class Filing(unittest.TestCase):
         self.assertIn("would file", lines[0])
         self.assertIn(HASH, out[0]["wouldFile"]["body"])
 
+    def test_no_file_still_prints_when_gh_is_unavailable(self):
+        def missing_gh(argv, input_text=None):
+            raise FileNotFoundError("gh")
+        out, lines = process(issues.group_faults([record()]), missing_gh, REPRODUCED, file_issues=False)
+        self.assertEqual(out[0]["action"], "dry_run")
+        self.assertIn("gh could not run", out[0]["ghError"])
+        self.assertTrue(any("would file" in line for line in lines))
+
+    def test_a_later_repro_of_the_same_hash_is_tried_and_filed(self):
+        first = record("hider", 1)
+        second = record("glutton", 2)
+        tried = []
+
+        def replay(repro, launcher, expected_hash=None):
+            tried.append(repro[0]["seed"])
+            return REPRODUCED if repro[0]["seed"] == 2 else {"reproduced": False, "reason": "no fault"}
+
+        original, issues.replay = issues.replay, replay
+        try:
+            gh = FakeGh()
+            out = issues.process(issues.group_faults([first, second]), None, issues.GitHub(run=gh), "b",
+                                 commit="c", echo=lambda m: None)
+        finally:
+            issues.replay = original
+        self.assertEqual(tried, [1, 2])
+        self.assertEqual(out[0]["action"], "file")
+        body = gh.calls[-1][1]
+        self.assertIn("| Persona | glutton |", body)
+        self.assertIn('{"cmd":"restart","seed":2,"mode":"Player"}', body)
+
     def test_gh_failure_files_nothing(self):
         gh = FakeGh(fail="issue list")
         out, _ = process(issues.group_faults([record()]), gh, REPRODUCED)

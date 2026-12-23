@@ -13,12 +13,14 @@ import time
 from pathlib import Path
 
 from playtest.client import GameClient, ProtocolError
+from playtest.jev import KEY_ENV
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DLL = REPO_ROOT / "bin" / "Release" / "net8.0" / "Boids.dll"
 EXIT_BAD_ARGS = 2
 EXIT_PORT_BUSY = 3
 
+# Every spawned process until it has exited, from Popen on: the atexit hook kills what is left
 _live = set()
 _live_lock = threading.Lock()
 
@@ -60,6 +62,7 @@ class GameProcess:
         try:
             if self.alive:
                 try:
+                    self.client.settimeout(grace)  # a stalled game must not hold shutdown for the reply timeout
                     self.client.request({"cmd": "quit"})
                 except (ProtocolError, OSError):
                     pass
@@ -67,15 +70,9 @@ class GameProcess:
             try:
                 self.proc.wait(timeout=grace)
             except subprocess.TimeoutExpired:
-                self.proc.terminate()
-                try:
-                    self.proc.wait(timeout=grace)
-                except subprocess.TimeoutExpired:
-                    self.proc.kill()
-                    self.proc.wait()
+                pass
         finally:
-            with _live_lock:
-                _live.discard(self)
+            _forget(self.proc)
 
 
 class Launcher:
@@ -85,6 +82,7 @@ class Launcher:
         self.hello_timeout = hello_timeout
         self.reply_timeout = reply_timeout
         self._games = []
+        self._starting = set()  # spawned, still waiting for hello
         self._lock = threading.Lock()
         self._closed = False
 
@@ -99,23 +97,32 @@ class Launcher:
             if artifacts:
                 argv += ["--artifacts", str(artifacts)]
             log_path, log = self._open_log(port)
-            proc = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
-                                    start_new_session=True)
+            # The game needs no secrets; keep the Jev key out of its environment and its log
+            env = {k: v for k, v in os.environ.items() if k != KEY_ENV}
+            with self._lock:
+                if self._closed:
+                    raise LaunchError("launcher is closed")
+                proc = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
+                                        start_new_session=True, env=env)
+                self._starting.add(proc)
+            with _live_lock:
+                _live.add(proc)
             if log is not subprocess.DEVNULL:
                 log.close()
             try:
                 client, hello = self._connect(proc, port)
-            except LaunchError as ex:
-                _kill(proc)
-                if proc.returncode == EXIT_PORT_BUSY:
+            except BaseException as ex:
+                _forget(proc)
+                with self._lock:
+                    self._starting.discard(proc)
+                if isinstance(ex, LaunchError) and proc.returncode == EXIT_PORT_BUSY:
                     last = ex
                     continue
                 raise
             game = GameProcess(proc, port, client, hello, log_path)
             with self._lock:
+                self._starting.discard(proc)
                 self._games.append(game)
-            with _live_lock:
-                _live.add(game)
             return game
         raise LaunchError(f"no free port after {attempts} attempts: {last}")
 
@@ -157,11 +164,14 @@ class Launcher:
         with self._lock:
             self._closed = True
             games, self._games = self._games, []
+            starting, self._starting = list(self._starting), set()
+        for proc in starting:
+            _forget(proc)
         for game in games:
             try:
                 game.stop()
             except Exception:  # cleanup must reach every process
-                _kill(game.proc)
+                _forget(game.proc)
 
     def __enter__(self):
         return self
@@ -182,10 +192,17 @@ def _kill(proc):
         pass
 
 
+def _forget(proc):
+    """Kills the process if it still runs and drops it from the atexit list."""
+    _kill(proc)
+    with _live_lock:
+        _live.discard(proc)
+
+
 @atexit.register
 def _kill_leftovers():
     with _live_lock:
-        games = list(_live)
+        procs = list(_live)
         _live.clear()
-    for game in games:
-        _kill(game.proc)
+    for proc in procs:
+        _kill(proc)
