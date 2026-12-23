@@ -103,6 +103,10 @@ class MacroCommands(unittest.TestCase):
                         if cmd["cmd"] == "hold":
                             self.assertLessEqual(len(set(cmd["keys"]) | set(cmd.get("pressFirst", []))), macros.MAX_KEYS)
 
+    def test_command_builders_clamp_frames_to_the_protocol_range(self):
+        self.assertEqual(macros.hold(["Up"], 5000)["frames"], macros.MAX_FRAMES)
+        self.assertEqual(macros.step(0)["frames"], 1)
+
     def test_same_state_and_seed_give_the_same_commands(self):
         st = state(boids=[(700, 300), (720, 310)], clouds=[(100, 100, 80, 40)])
         for name in MACROS:

@@ -136,6 +136,53 @@ class Filing(unittest.TestCase):
         self.assertNotIn("issue create", gh.verbs())
 
 
+class ScriptedGame:
+    def __init__(self, replies):
+        self.replies = list(replies)
+        self.sent = []
+
+    def request(self, cmd):
+        self.sent.append(cmd)
+        return self.replies.pop(0)
+
+
+class ScriptedLauncher:
+    def __init__(self, game):
+        self.game = game
+        self.stopped = []
+
+    def start(self, seed):
+        self.seed = seed
+        return self.game
+
+    def stop(self, game):
+        self.stopped.append(game)
+
+
+class Replay(unittest.TestCase):
+    REPRO = [{"cmd": "restart", "seed": 4, "mode": "Player"}, {"cmd": "step", "frames": 9}]
+
+    def replay(self, last_reply, expected):
+        game = ScriptedGame([{"ok": True, "seed": 4, "mode": "Player", "frame": 0}, last_reply])
+        launcher = ScriptedLauncher(game)
+        result = issues.replay(self.REPRO, launcher, expected)
+        self.assertEqual((launcher.seed, game.sent, launcher.stopped), (4, self.REPRO, [game]))
+        return result
+
+    def test_reproduces_only_with_the_same_hash(self):
+        from playtest import faults
+        fault = {"ok": False, "event": "assert", "msg": MSG, "stack": STACK, "frame": 9}
+        same = self.replay(fault, faults.stack_hash(fault))
+        self.assertTrue(same["reproduced"])
+        other = self.replay(dict(fault, msg="Invariant violated: boid left the arena: boid 1"), faults.stack_hash(fault))
+        self.assertFalse(other["reproduced"])
+        self.assertIn("another hash", other["reason"])
+
+    def test_no_fault_is_not_reproduced(self):
+        result = self.replay({"ok": True, "frame": 9, "mode": "Player"}, HASH)
+        self.assertEqual((result["reproduced"], result["reason"]), (False, "no fault after 2 commands"))
+
+
 class Body(unittest.TestCase):
     def test_body_has_what_a_maintainer_needs_and_no_local_paths(self):
         g = issues.group_faults([record(), record("glutton", 2)])[0]

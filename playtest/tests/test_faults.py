@@ -25,6 +25,8 @@ class ParseRule(unittest.TestCase):
             ("Invariant violated: boid left the arena: boid 3 at {X:-40 Y:2}, arena 1280x720, margin 32", "boid left the arena"),
             ("Invariant violated: player opacity out of range: NaN, expected 0.4..1", "player opacity out of range"),
             ("Invariant violated: rule without detail", "rule without detail"),
+            # Only ": " ends the rule; a bare colon belongs to it
+            ("Invariant violated: lane 2:3 overlap: at 4", "lane 2:3 overlap"),
             ("Object reference not set to an instance of an object.", None),
             ("", None),
             (None, None),
