@@ -188,7 +188,8 @@ namespace Boids.Agent
         }
 
         // Sets a slider as a drag would, through its ValueChanged handlers. Like a click, it runs no frame.
-        // The reply's value is the slider's value afterwards: a handler may change it again (Options resets volume).
+        // The reply's value is the slider's value afterwards: a handler may change it again (Options resets volume),
+        // or hide the slider, which leaves it null.
         private void Slider(AgentCall call)
         {
             AgentRequest request = call.Request;
@@ -207,7 +208,7 @@ namespace Boids.Agent
                 ["ok"] = true,
                 ["mode"] = game.Mode.ToString(),
                 ["name"] = request.Name,
-                ["value"] = now ?? request.Value,
+                ["value"] = now,
             });
         }
 

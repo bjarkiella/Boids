@@ -13,7 +13,7 @@ namespace Boids.Agent
             List<UiButton> buttons = [];
             List<UiSlider> sliders = [];
             Walk(root, button => buttons.Add(new UiButton(button.Text, button.IsEnabled)),
-                    (slider, label) => sliders.Add(new UiSlider(label ?? slider.Name, slider.Value, slider.Minimum, slider.Maximum)));
+                    (slider, name) => sliders.Add(new UiSlider(name, slider.Value, slider.Minimum, slider.Maximum)));
             return new UiSnapshot(buttons, sliders);
         }
 
@@ -32,7 +32,7 @@ namespace Boids.Agent
         internal static string SetSlider(GraphicalUiElement root, string name, double value)
         {
             Slider match = null;
-            Walk(root, _ => { }, (slider, label) => match ??= (label ?? slider.Name) == name ? slider : null);
+            Walk(root, _ => { }, (slider, sliderName) => match ??= sliderName == name ? slider : null);
             if (match == null) return $"no visible slider '{name}'; send ui to list them";
             if (!match.IsEnabled) return $"slider '{name}' is disabled";
             if (value < match.Minimum || value > match.Maximum)
@@ -57,7 +57,7 @@ namespace Boids.Agent
                         if (!string.IsNullOrEmpty(button.Text)) onButton(button);
                         continue;
                     case Slider slider:
-                        onSlider(slider, lastLabel);
+                        onSlider(slider, lastLabel ?? slider.Name);
                         continue;
                     case Label label:
                         lastLabel = label.Text;

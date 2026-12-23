@@ -54,6 +54,7 @@ namespace Boids.Tests
             Time.Update(new GameTime(TimeSpan.Zero, AgentConstants.FrameTime));
             _previous = default;
             Music = 50;
+            _musicHidden = false;
             Enter(mode);
         }
 
@@ -83,13 +84,17 @@ namespace Boids.Tests
 
         public UiSnapshot ReadUi() => new(
                 Mode == Game1.GameMode.None ? [new UiButton("Player Mode", true), new UiButton("Exit", false)] : [],
-                [new UiSlider("Music", Music, 0, 100)]);
+                _musicHidden ? [] : [new UiSlider("Music", Music, 0, 100)]);
 
         internal double Music { get; private set; } = 50;
 
         // Called with the value before it is set; a returned exception is thrown from SetSlider
         internal Func<double, Exception> SliderFailure { get; set; } = _ => null;
         internal double? MusicResetsTo { get; set; }
+
+        // Hidden from ReadUi once set, as a handler that leaves the screen would hide it
+        internal bool HidesMusicOnSet { get; set; }
+        private bool _musicHidden;
 
         public string SetSlider(string name, double value)
         {
@@ -99,6 +104,7 @@ namespace Boids.Tests
             if (failure != null) throw failure;
             // Like Options' volume handler, which shows a popup and puts the slider back
             Music = MusicResetsTo ?? value;
+            _musicHidden = HidesMusicOnSet;
             return null;
         }
 

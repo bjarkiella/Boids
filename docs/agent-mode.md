@@ -61,7 +61,7 @@ If the first line of a connection is malformed, the connection closes after that
 - **`slider`** sets the first visible slider with that name to `value`, as a drag would: its change handler runs
   (Simulation's sliders tune the flock; Options' volume sliders show a popup with an `OK` button and spring back to 50).
   It runs no frame. A value outside the slider's range is refused, not clamped. The reply's `value` is the slider's
-  value after its handler ran. Gum reads the real mouse, so this is the only way agent mode moves a slider.
+  value after its handler ran, or `null` if the handler hid the slider. Gum reads the real mouse, so this is the only way agent mode moves a slider.
 - **`restart`** keeps the current seed when `seed` is missing and enters `None` (the startup menu) when `mode` is missing.
   The launch counts as `restart {seed, mode:"None"}`.
 - **`screenshot`** renders the current frame off screen at 1280×720 and writes a PNG. `path` must end in `.png`;

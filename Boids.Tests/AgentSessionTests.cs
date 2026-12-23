@@ -368,6 +368,19 @@ namespace Boids.Tests
         }
 
         [Fact]
+        public void ASliderWhoseHandlerHidItRepliesWithANullValue()
+        {
+            AgentDriver driver = new();
+            driver.Game.HidesMusicOnSet = true;
+
+            JsonObject reply = driver.Send("""{"cmd":"slider","name":"Music","value":80}""");
+
+            Assert.True((bool)reply["ok"]);
+            Assert.True(reply.ContainsKey("value"));
+            Assert.Null(reply["value"]);
+        }
+
+        [Fact]
         public void ASliderHandlerThatThrowsFaultsWithTheSliderInTheRepro()
         {
             AgentDriver driver = new(seed: 3);
