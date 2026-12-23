@@ -47,6 +47,9 @@ namespace Boids.Player
             // Sprint particles trail from where the player was before this frame's movement
             Vector2 startPosition = Position;
             Vector2 startVelocity = Velocity;
+            // Heading falls back to the last real direction when the speed is near zero. After a long idle, drag
+            // shrinks the velocity until its squared length underflows, and normalizing it would divide by zero.
+            Vector2 startHeading = Heading;
             FlightStep step = _flight.Step(this, Radius, intent, terrain);
 
             // Left wins when both are held
@@ -60,16 +63,16 @@ namespace Boids.Player
             EatBoid = intent.EatPressed;
 
             if (step.SprintedThisFrame)
-                EmitSprintParticles(startPosition, startVelocity);
+                EmitSprintParticles(startPosition, startVelocity, startHeading);
             _sprintParticles.Update();
         }
 
-        private void EmitSprintParticles(Vector2 startPosition, Vector2 startVelocity)
+        private void EmitSprintParticles(Vector2 startPosition, Vector2 startVelocity, Vector2 startHeading)
         {
             _sprintParticleTimer -= Dt;
             if (_sprintParticleTimer > 0f) return;
 
-            Vector2 spawnPos = startPosition - Vector2.Normalize(startVelocity) * 10f;
+            Vector2 spawnPos = startPosition - startHeading * 10f;
             Vector2 particleVel = new (Utils.RandomFloatRange(-20f, 20f), Utils.RandomFloatRange(-20f, 20f));
             float rotation = MathF.Atan2(startVelocity.Y, startVelocity.X) - MathF.PI/2f;
 
