@@ -1,0 +1,137 @@
+using System;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Threading;
+
+namespace Boids.Agent
+{
+    // The agent-mode socket: TCP on 127.0.0.1 only, one client at a time, one JSON request per line and one reply line each.
+    // Its threads only read, parse and write. Valid requests go to the game thread through enqueue, and the client
+    // waits for each reply before its next request is read.
+    internal sealed class AgentServer : IDisposable
+    {
+        private static readonly TimeSpan _flushGrace = TimeSpan.FromSeconds(1);
+
+        private readonly TcpListener _listener;
+        private readonly Action<AgentCall> _enqueue;
+        private readonly ManualResetEventSlim _idle = new(true);
+        private TcpClient _client;
+        private volatile bool _stopping;
+
+        // Binds the port straight away, so a port in use fails at launch
+        internal AgentServer(int port, Action<AgentCall> enqueue)
+        {
+            _enqueue = enqueue;
+            _listener = new TcpListener(IPAddress.Loopback, port);
+            _listener.Start(backlog: 4);
+            new Thread(AcceptLoop) { IsBackground = true, Name = "agent-accept" }.Start();
+        }
+
+        private void AcceptLoop()
+        {
+            while (!_stopping)
+            {
+                TcpClient client;
+                try
+                {
+                    client = _listener.AcceptTcpClient();
+                }
+                catch (Exception) when (_stopping)
+                {
+                    return;
+                }
+                catch (SocketException)
+                {
+                    continue;
+                }
+
+                if (Interlocked.CompareExchange(ref _client, client, null) != null)
+                {
+                    Refuse(client);
+                    continue;
+                }
+                new Thread(() => Serve(client)) { IsBackground = true, Name = "agent-client" }.Start();
+            }
+        }
+
+        private static void Refuse(TcpClient client)
+        {
+            using (client)
+            {
+                try
+                {
+                    Write(client.GetStream(), AgentSession.Error("another agent client is connected; one client at a time").ToJsonString());
+                }
+                catch (Exception ex) when (ex is SocketException or System.IO.IOException) { }
+            }
+        }
+
+        private void Serve(TcpClient client)
+        {
+            try
+            {
+                client.NoDelay = true;
+                NetworkStream stream = client.GetStream();
+                BoundedLineReader reader = new(stream, AgentConstants.MaxLineBytes);
+                while (!_stopping && reader.ReadLine() is { } line)
+                {
+                    if (line.TooLong)
+                    {
+                        Write(stream, AgentSession.Error($"request line longer than {AgentConstants.MaxLineBytes} bytes").ToJsonString());
+                        continue;
+                    }
+                    if (string.IsNullOrWhiteSpace(line.Text)) continue;
+
+                    AgentRequest request;
+                    try
+                    {
+                        request = AgentProtocol.Parse(line.Text);
+                    }
+                    catch (AgentProtocolException ex)
+                    {
+                        Write(stream, AgentSession.Error(ex.Message).ToJsonString());
+                        continue;
+                    }
+
+                    AgentCall call = new(request);
+                    _idle.Reset();
+                    try
+                    {
+                        _enqueue(call);
+                        Write(stream, call.Response.GetAwaiter().GetResult());
+                    }
+                    finally
+                    {
+                        _idle.Set();
+                    }
+                }
+            }
+            catch (Exception ex) when (ex is SocketException or System.IO.IOException or ObjectDisposedException)
+            {
+                // The client went away; the next one may connect
+            }
+            finally
+            {
+                client.Dispose();
+                Interlocked.CompareExchange(ref _client, null, client);
+            }
+        }
+
+        private static void Write(NetworkStream stream, string line)
+        {
+            byte[] bytes = Encoding.UTF8.GetBytes(line + "\n");
+            stream.Write(bytes, 0, bytes.Length);
+            stream.Flush();
+        }
+
+        // Lets a reply the game thread has already given (to quit, or to the click on Exit) reach the client first
+        public void Dispose()
+        {
+            _stopping = true;
+            _listener.Stop();
+            _idle.Wait(_flushGrace);
+            Interlocked.Exchange(ref _client, null)?.Dispose();
+        }
+    }
+}
