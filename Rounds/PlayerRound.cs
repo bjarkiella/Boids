@@ -39,13 +39,15 @@ namespace Boids.Rounds
             _boidManager.Update(predator);
             // Only eating removes boids during a round
             EatenTotal += boidsBefore - _boidManager.ListOfBoids.Count;
-            Frame++;
 
             // Finite positions and velocities are checked where they are set, in BaseEntity
             Invariants.BoidCountDidNotRise(boidsBefore, _boidManager.ListOfBoids.Count);
             Invariants.PlayerOpacityInRange(_player.OpacityFactor);
             for (int i = 0; i < _boidManager.ListOfBoids.Count; i++)
                 Invariants.BoidInArena(_boidManager.ListOfBoids[i].Position, i);
+
+            // Frame counts completed steps: a step that throws an invariant violation leaves it unchanged
+            Frame++;
         }
 
         internal void Draw(SpriteBatch sb)
