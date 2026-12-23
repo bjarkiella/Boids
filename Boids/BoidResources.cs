@@ -12,10 +12,15 @@ namespace Boids.Boids
         public Animation BloodParticleAnimation { get; private set; }
         public Animation AlertParticleAnimation { get; private set; }
 
-        public static BoidResources Load(ContentManager content)
+        public static BoidResources Load(ContentManager content) =>
+            Build(content.Load<Texture2D>("Birdies"), content.Load<Texture2D>("effects"));
+
+        // Same frames with null textures: gameplay reads only frame rectangles, textures matter only in Draw.
+        internal static BoidResources Headless() => Build(birdiesSheet: null, particleSheet: null);
+
+        private static BoidResources Build(Texture2D birdiesSheet, Texture2D particleSheet)
         {
             // Boid animation
-            Texture2D birdiesSheet = content.Load<Texture2D>("Birdies");
             int frameCount = 5;
             int frameWidth = 15;
             int frameHeight = 21;
@@ -23,9 +28,6 @@ namespace Boids.Boids
             int startRow = 0;
             List<Rectangle> boidFrames = Animation.LoadAnimation(frameCount, frameWidth, frameHeight, startColumn * frameWidth, startRow * frameHeight);
             Animation boidAnimation = new(birdiesSheet, boidFrames, 0.1f, true);
-
-            // Particles
-            Texture2D particleSheet = content.Load<Texture2D>("effects");
 
             // Particles - Blood
             List<Rectangle> bloodParticles = [
