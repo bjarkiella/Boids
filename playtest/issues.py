@@ -78,9 +78,15 @@ class GitHub:
         return out
 
     def find_open(self, stack_hash):
-        """Open robo-reported issues whose body holds the hash. GitHub search is fuzzy, so the body is checked too."""
-        out = self._gh("issue", "list", "--state", "open", "--label", LABEL, "--search", stack_hash,
-                       "--json", "number,title,url,body")
+        """Open robo-reported issues whose body holds the hash. GitHub search is fuzzy, so the body is checked too.
+        Search also lags: an issue filed seconds ago is not found yet (a back-to-back batch filed a duplicate that
+        way). With no search hit, the open labelled issues are listed directly, which reads without the index."""
+        fields = ("--json", "number,title,url,body")
+        out = self._gh("issue", "list", "--state", "open", "--label", LABEL, "--search", stack_hash, *fields)
+        hits = [i for i in json.loads(out or "[]") if stack_hash in (i.get("body") or "")]
+        if hits:
+            return hits
+        out = self._gh("issue", "list", "--state", "open", "--label", LABEL, "--limit", "1000", *fields)
         return [i for i in json.loads(out or "[]") if stack_hash in (i.get("body") or "")]
 
     def ensure_label(self):

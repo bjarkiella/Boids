@@ -19,10 +19,11 @@ def record(persona="hider", seed=1, h=HASH, repro=None):
 class FakeGh:
     """Answers gh argv like the CLI would; records every call."""
 
-    def __init__(self, open_issues=(), labels=("bug",), fail=None):
+    def __init__(self, open_issues=(), labels=("bug",), fail=None, search_lag=False):
         self.open_issues = list(open_issues)
         self.labels = list(labels)
         self.fail = fail
+        self.search_lag = search_lag  # search does not see the issues yet; plain listing does
         self.calls = []
 
     def __call__(self, argv, input_text=None):
@@ -32,9 +33,11 @@ class FakeGh:
             return 1, "", "HTTP 401: Bad credentials"
         if verb == "issue list":
             self.assert_flags(argv, ["--state", "open"], ["--label", issues.LABEL])
+            if "--search" not in argv:
+                return 0, json.dumps(self.open_issues), ""
             search = argv[argv.index("--search") + 1]
             hits = [i for i in self.open_issues if search in i["body"] or search in i["title"]]
-            return 0, json.dumps(hits), ""
+            return 0, json.dumps([] if self.search_lag else hits), ""
         if verb == "label list":
             return 0, json.dumps([{"name": n} for n in self.labels]), ""
         if verb == "label create":
@@ -89,7 +92,7 @@ class Filing(unittest.TestCase):
     def test_new_hash_creates_the_label_then_files_one_issue(self):
         gh = FakeGh()
         out, _ = process(issues.group_faults([record(), record("glutton", 2)]), gh, REPRODUCED)
-        self.assertEqual(gh.verbs(), ["issue list", "label list", "label create", "issue create"])
+        self.assertEqual(gh.verbs(), ["issue list", "issue list", "label list", "label create", "issue create"])
         argv, body = gh.calls[-1]
         self.assertEqual(argv[argv.index("--title") + 1], "[robo] ParticleManager spawn position is not finite")
         self.assertEqual(argv[argv.index("--label") + 1], issues.LABEL)
@@ -109,6 +112,13 @@ class Filing(unittest.TestCase):
         self.assertEqual((out[0]["action"], out[0]["issue"]["number"]), ("existing", 7))
         self.assertIn("#7", lines[0])
 
+    def test_an_issue_not_yet_in_the_search_index_is_still_found(self):
+        gh = FakeGh(open_issues=[{"number": 7, "url": "u7", "title": "[robo] x", "body": f"<!-- {HASH} -->"}],
+                    search_lag=True)
+        out, _ = process(issues.group_faults([record()]), gh, REPRODUCED)
+        self.assertEqual((out[0]["action"], out[0]["issue"]["number"]), ("existing", 7))
+        self.assertNotIn("issue create", gh.verbs())
+
     def test_a_search_hit_without_the_hash_in_its_body_is_not_a_duplicate(self):
         gh = FakeGh(open_issues=[{"number": 8, "url": "u8", "title": f"mentions {HASH}", "body": "other text"}])
         out, _ = process(issues.group_faults([record()]), gh, REPRODUCED)
@@ -124,7 +134,8 @@ class Filing(unittest.TestCase):
     def test_no_file_prints_the_issue_and_creates_nothing(self):
         gh = FakeGh()
         out, lines = process(issues.group_faults([record()]), gh, REPRODUCED, file_issues=False)
-        self.assertEqual(gh.verbs(), ["issue list"])
+        self.assertNotIn("issue create", gh.verbs())
+        self.assertNotIn("label create", gh.verbs())
         self.assertEqual(out[0]["action"], "dry_run")
         self.assertIn("would file", lines[0])
         self.assertIn(HASH, out[0]["wouldFile"]["body"])
