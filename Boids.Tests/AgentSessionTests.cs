@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
+using System.Threading.Tasks;
 using Microsoft.Xna.Framework;
 using Xunit;
 using Boids.Agent;
@@ -66,7 +67,7 @@ namespace Boids.Tests
         }
 
         [Fact]
-        public void AFrameCommandSpreadsOverTicksAndRepliesWhenItsLastFrameIsDone()
+        public async Task AFrameCommandSpreadsOverTicksAndRepliesWhenItsLastFrameIsDone()
         {
             AgentDriver driver = new();
             AgentCall call = driver.Queue("""{"cmd":"step","frames":10}""");
@@ -77,7 +78,8 @@ namespace Boids.Tests
             Assert.False(call.Response.IsCompleted);
 
             driver.Session.Tick(maxFrames: 4, () => false);
-            Assert.Equal(10, (int)JsonNode.Parse(call.Response.Result)["frame"]);
+            Assert.True(call.Response.IsCompleted);
+            Assert.Equal(10, (int)JsonNode.Parse(await call.Response)["frame"]);
         }
 
         [Fact]
