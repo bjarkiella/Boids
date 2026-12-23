@@ -54,6 +54,8 @@ dotnet restore
 dotnet run
 ```
 
+`dotnet run -- --agent` starts the game under the control of a local program instead of the keyboard. See [docs/agent-mode.md](docs/agent-mode.md).
+
 ### Releases
 
 Pre-built releases are available for Windows, Linux, and macOS on the [Releases page](../../releases).

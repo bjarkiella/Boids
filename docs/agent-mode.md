@@ -1,0 +1,142 @@
+# Agent mode
+
+Agent mode lets a program play the real game: it opens the normal window and takes JSON commands over a local TCP socket.
+Package-4 brains and `scripts/boids_ctl.py` use it. Without `--agent` the game starts as usual and opens no socket.
+
+## Launch
+
+```
+dotnet run -- --agent [--port 47800] [--seed N] [--artifacts DIR]
+dotnet bin/Release/net8.0/Boids.dll --agent --port 47800 --seed 1234
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--agent` | off | Turns agent mode on. The other options need it. |
+| `--port` | 47800 | TCP port on 127.0.0.1. |
+| `--seed` | random | Seed for gameplay randomness. `hello` reports it either way. |
+| `--artifacts` | `<temp>/boids-agent` | The only directory screenshots may be written to. |
+
+Unknown or invalid arguments print the usage and exit with code 2. A port already in use exits with code 3.
+Use a Release build for long runs: it steps frames about five times faster than Debug.
+Release also keeps invariants strict in agent mode.
+
+Try it by hand:
+
+```
+python3 scripts/boids_ctl.py '{"cmd":"hello"}' '{"cmd":"click","target":"Player Mode"}' '{"cmd":"hold","keys":["Up"],"frames":60}'
+python3 scripts/boids_ctl.py - < commands.jsonl
+```
+
+## Protocol
+
+The socket listens on 127.0.0.1 only and serves one client at a time; a second client gets an error line and is closed.
+Each request is one JSON object on one line (at most 64 KiB) and gets exactly one reply line.
+The next request is read only after the previous one has its reply.
+Malformed requests, unknown commands and unknown fields get `{"ok":false,"error":"..."}`.
+
+| cmd | request fields | reply |
+|---|---|---|
+| `hello` | | `{ok, version, seed, mode, frame, artifacts, caps}` |
+| `ui` | | `{ok, mode, buttons:[{text, enabled}], sliders:[{name, value, min, max}]}` |
+| `click` | `target` | `{ok, mode}` |
+| `hold` | `keys[]`, `frames`, `pressFirst[]?` | `{ok, frame, mode}` |
+| `press` | `keys[]` | same as `hold` with 1 frame |
+| `step` | `frames` | `{ok, frame, mode}`; no keys held |
+| `state` | `detail?`: `"full"` or `"base"` | see below |
+| `restart` | `seed?`, `mode?` (`None`, `Player`, `Simulation`) | `{ok, seed, mode, frame}` |
+| `screenshot` | `path` | `{ok, path}` |
+| `quit` | | `{ok}`, then the game exits |
+
+- **Keys** are exact MonoGame `Keys` names: `Up`, `Down`, `Left`, `Right`, `LeftShift` (sprint), `Space` (eat), `Escape` (back to the menu). At most 16 per request.
+- **`frame`** counts frames completed since the last restart, in every mode. `frames` is 1 to 3600 per request.
+- **Key presses** are edges against the previous frame, as on a real keyboard. Sprint and eat fire on the first frame a key is down.
+  The keys of one `hold` stay down for all its frames and are released after it. `pressFirst` keys are down on its first frame only.
+  Holding `LeftShift` across two commands is one press; release it for a frame (or a `step`) to press again.
+- **`click`** clicks the first visible button whose text matches exactly, through Gum's `PerformClick`. It runs no frame.
+  Clicking `Exit` ends the game after the reply.
+- **`ui`** lists visible buttons with text and every slider. A slider is named after the label before it (`Cohesion`, `Music`).
+- **`restart`** keeps the current seed when `seed` is missing and enters `None` (the startup menu) when `mode` is missing.
+  The launch counts as `restart {seed, mode:"None"}`.
+- **`screenshot`** renders the current frame off screen at 1280×720 and writes a PNG. `path` must end in `.png`;
+  a relative path resolves against the artifacts directory. The reply holds the absolute path.
+- **`hello.caps`** reports `frameSeconds`, `maxFramesPerRequest`, `maxKeysPerRequest`, `maxLineBytes` and `maxSimulationBoids`.
+
+### `state`
+
+```
+{ok, frame, seed, mode, arena:{w,h},
+ player:{x, y, vx, vy, flight, opacity, inCloud, inTrees} | null,
+ boids:{count, fleeing, eatenTotal, list?:[{x, y, vx, vy}]},
+ clouds:[{x,y,w,h}], trees:[{x,y,w,h}], timer}
+```
+
+- `player` and `timer` (round seconds) are null outside Player mode. `clouds` and `trees` are empty in the menus.
+- `flight` is `Cruise` or `Sprint`. `inCloud` and `inTrees` test the player's box against this frame's terrain.
+- `fleeing` counts boids that see the player right now: within their sight radius times the player's opacity.
+- `detail:"full"` adds `boids.list` in flock order.
+- A float that is NaN or infinite is sent as the string `"NaN"`, `"Infinity"` or `"-Infinity"`, because JSON has no such numbers.
+
+## Determinism
+
+The same seed and the same commands give the same game, down to the bits of every position in `state detail:"full"`.
+These rules keep it so:
+
+- Frames advance only on `hold`, `press` and `step`, at a fixed 1/60 s. The client never sends dt; a negative dt would make
+  `Math.Clamp` throw in `PlayerFlight.UpdateOpacity`.
+- Each frame runs `Game1.UpdateFrame`, the same code a normal frame runs. In Player mode that is the background update,
+  then `PlayerRound.Step`, in that order: the clouds draw from the same random stream as the boids.
+- Restart seeds `Utils`, puts back the launch values of `Constants`, `BoidConstants` (the Simulation sliders) and `Time`,
+  reloads the resources and rebuilds the background, then enters the mode. A restart into `Player` therefore matches a
+  fresh launch followed by a click on "Player Mode".
+- The arena stays 1280×720 whatever size the window manager gives the window.
+- Drawing uses a separate random stream, so how often the window redraws never changes the game.
+- Per MonoGame tick the game runs up to 240 frames or 12 ms of frames, then draws. Wall-clock time decides only how frames
+  split across ticks.
+- Keep the mouse off the window during frames: menus run `Gum.Update`, which reads the real mouse.
+
+## Asserts and the faulted state
+
+Agent mode sets `Invariants.Strict` before any round exists, in Debug and Release. When a frame (or a `click` or `restart`)
+throws, the command answers
+
+```
+{ok:false, event:"assert", msg, seed, frame, stack, repro:[...]}
+```
+
+- `event` is `assert` for an `InvariantViolationException` and `crash` for any other exception, which also carries `type`.
+- `msg` is the exception message. `frame` is the frame that failed: frames completed so far, plus one if a frame was running.
+- `repro` lists the commands since the last restart, starting with that restart and ending with the failing command.
+  Sent to a fresh game, they replay the failure. Past 100 000 entries recording stops and the reply adds `reproTruncated:true`.
+
+The world is then half-stepped: the round never steps again. The session is faulted and accepts only `state`,
+`restart` and `quit`. Other commands get `{ok:false, error, faulted:true}`. `state` adds `faulted:true` and `fault:{event, msg, frame}`.
+`restart` clears the fault.
+
+## Caps
+
+| Cap | Value |
+|---|---|
+| Request line | 64 KiB |
+| Frames per request | 3600 (one minute of game) |
+| Keys per request | 16 |
+| Frames per tick | 240, or 12 ms, at least one |
+| Requests per tick | 32 |
+| Simulation boids | 1000: a `+N` click past it is refused, because flocking is O(n²) |
+| Repro entries | 100 000 |
+
+## Security
+
+- The socket exists only with `--agent` and binds 127.0.0.1, never another interface.
+- Any local user can connect to it; there is no token. Don't run agent mode on a shared machine you don't trust.
+- Screenshots write only inside the artifacts directory: `..`, absolute paths elsewhere and symbolic links below it are refused.
+- Assert replies carry stack traces with source paths. They stay on the loopback socket.
+
+## Code map
+
+- `Agent/AgentProtocol.cs`, `Agent/AgentRequest.cs`: parsing and validation, canonical request JSON for repro lists.
+- `Agent/AgentSession.cs`: commands, frame budget, repro recording, faulted state. Tested headlessly through `IAgentGame`.
+- `Agent/AgentState.cs`: the `state` reply.
+- `Agent/AgentServer.cs`, `Agent/BoundedLineReader.cs`: the socket. Its threads only parse and queue; all game work runs on the game thread in `Update`.
+- `Agent/AgentHost.cs`, `Game1.Agent.cs`, `Agent/GumUi.cs`: the glue into `Game1`.
+- `Boids.Tests/HeadlessAgentGame.cs`: `IAgentGame` over a headless `PlayerRound`, for the session tests.
