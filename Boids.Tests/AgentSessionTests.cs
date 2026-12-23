@@ -355,5 +355,35 @@ namespace Boids.Tests
             Assert.False((bool)escaped["ok"]);
             Assert.Single(driver.Game.Screenshots);
         }
+
+        [Fact]
+        public void AScreenshotFileErrorIsAnErrorAndADrawingExceptionACrash()
+        {
+            AgentDriver driver = new();
+            driver.Game.ScreenshotFailure = new IOException("disk full");
+            JsonObject fileError = driver.Send("""{"cmd":"screenshot","path":"a.png"}""");
+            driver.Game.ScreenshotFailure = new InvalidOperationException("bad draw");
+            JsonObject drawError = driver.Send("""{"cmd":"screenshot","path":"a.png"}""");
+
+            Assert.Equal("disk full", (string)fileError["error"]);
+            Assert.Equal("crash", (string)drawError["event"]);
+            Assert.True(driver.Session.Faulted);
+        }
+
+        [Fact]
+        public void ScreenshotsStopAtThePerLaunchCapAcrossRestarts()
+        {
+            AgentDriver driver = new();
+            for (int i = 0; i < 999; i++)
+                driver.Send($$"""{"cmd":"screenshot","path":"{{i}}.png"}""");
+            driver.Send("""{"cmd":"restart"}""");
+
+            JsonObject last = driver.Send("""{"cmd":"screenshot","path":"last.png"}""");
+            JsonObject over = driver.Send("""{"cmd":"screenshot","path":"over.png"}""");
+
+            Assert.True((bool)last["ok"]);
+            Assert.False((bool)over["ok"]);
+            Assert.Contains("at most 1000 screenshots", (string)over["error"]);
+        }
     }
 }

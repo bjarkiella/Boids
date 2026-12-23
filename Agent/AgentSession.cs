@@ -41,6 +41,9 @@ namespace Boids.Agent
         private FrameJob _job;
         private JsonObject _fault;
 
+        // Per launch: a restart does not reset it
+        private int _screenshots;
+
         internal int Seed { get; private set; } = seed;
 
         // Frames completed since the last restart, in every mode
@@ -227,19 +230,40 @@ namespace Boids.Agent
             job.Call.Reply(new JsonObject { ["ok"] = true, ["frame"] = Frame, ["mode"] = game.Mode.ToString() });
         }
 
+        // A file-system failure is the client's problem and gets an error; anything else is a drawing bug and faults
         private void Screenshot(AgentCall call)
         {
-            try
+            static bool FileError(Exception ex) => ex is AgentProtocolException or System.IO.IOException or UnauthorizedAccessException;
+
+            if (_screenshots >= AgentConstants.MaxScreenshots)
             {
-                string path = ArtifactPaths.Resolve(artifactsDir, call.Request.Path);
-                System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
-                game.SaveScreenshot(path);
-                call.Reply(new JsonObject { ["ok"] = true, ["path"] = path });
+                call.Reply(Error($"agent mode takes at most {AgentConstants.MaxScreenshots} screenshots per launch"));
+                return;
             }
-            catch (Exception ex) when (ex is AgentProtocolException or System.IO.IOException or UnauthorizedAccessException)
+
+            string path = null;
+            string error = null;
+            bool drawn = RunGuarded(call, () =>
             {
-                call.Reply(Error(ex.Message));
+                try
+                {
+                    path = ArtifactPaths.Resolve(artifactsDir, call.Request.Path);
+                    System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
+                    game.SaveScreenshot(path);
+                }
+                catch (Exception ex) when (FileError(ex))
+                {
+                    error = ex.Message;
+                }
+            }, failingFrame: Frame);
+            if (!drawn) return;
+            if (error != null)
+            {
+                call.Reply(Error(error));
+                return;
             }
+            _screenshots++;
+            call.Reply(new JsonObject { ["ok"] = true, ["path"] = path });
         }
 
         // Game work that can throw. Any exception leaves the world half-updated, so the session faults:

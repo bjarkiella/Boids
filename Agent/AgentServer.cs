@@ -74,11 +74,15 @@ namespace Boids.Agent
                 client.NoDelay = true;
                 NetworkStream stream = client.GetStream();
                 BoundedLineReader reader = new(stream, AgentConstants.MaxLineBytes);
+                // A browser page can POST to 127.0.0.1 and smuggle request lines in its body, after the HTTP request
+                // line. A first line that is not a valid request therefore closes the connection before more is read.
+                bool first = true;
                 while (!_stopping && reader.ReadLine() is { } line)
                 {
                     if (line.TooLong)
                     {
                         Write(stream, AgentProtocol.Serialize(AgentSession.Error($"request line longer than {AgentConstants.MaxLineBytes} bytes")));
+                        if (first) return;
                         continue;
                     }
                     if (string.IsNullOrWhiteSpace(line.Text)) continue;
@@ -90,9 +94,11 @@ namespace Boids.Agent
                     }
                     catch (AgentProtocolException ex)
                     {
-                        Write(stream, AgentProtocol.Serialize(AgentSession.Error(ex.Message)));
+                        Write(stream, AgentProtocol.Serialize(AgentSession.Error(first ? $"{ex.Message}; closing, as the first line must be a valid request" : ex.Message)));
+                        if (first) return;
                         continue;
                     }
+                    first = false;
 
                     AgentCall call = new(request);
                     _idle.Reset();
@@ -113,8 +119,9 @@ namespace Boids.Agent
             }
             finally
             {
-                client.Dispose();
+                // Free the slot before closing, so a client that reconnects on seeing the close is not refused
                 Interlocked.CompareExchange(ref _client, null, client);
+                client.Dispose();
             }
         }
 

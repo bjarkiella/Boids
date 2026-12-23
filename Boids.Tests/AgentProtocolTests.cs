@@ -59,6 +59,9 @@ namespace Boids.Tests
         [InlineData("'mode' must be one of None, Player, Simulation", """{"cmd":"restart","mode":"Options"}""")]
         [InlineData("32-bit integer", """{"cmd":"restart","seed":4294967296}""")]
         [InlineData("\"full\" or \"base\"", """{"cmd":"state","detail":"all"}""")]
+        [InlineData("not valid Unicode", """{"cmd":"\ud800"}""")]
+        [InlineData("not valid Unicode", """{"cmd":"click","target":"\ud800"}""")]
+        [InlineData("not valid Unicode", """{"cmd":"hello","\ud800":1}""")]
         public void InvalidRequestsFailWithAReason(string reason, string line)
         {
             AgentProtocolException ex = Assert.Throws<AgentProtocolException>(() => AgentProtocol.Parse(line));
@@ -174,10 +177,19 @@ namespace Boids.Tests
         }
 
         [Fact]
+        public void PathsLongerThan512CharactersAreRefused()
+        {
+            string atLimit = new string('a', 508) + ".png";
+
+            Assert.Equal(Path.Combine(_root, atLimit), ArtifactPaths.Resolve(_root, atLimit));
+            AgentProtocolException ex = Assert.Throws<AgentProtocolException>(() => ArtifactPaths.Resolve(_root, "a" + atLimit));
+            Assert.Contains("longer than 512", ex.Message);
+        }
+
+        [Fact]
         public void ASymbolicLinkBelowTheRootIsRefused()
         {
-            string root = Path.Combine(Path.GetTempPath(), "boids-artifact-tests", Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(root);
+            string root = TestTemp.NewDir();
             Directory.CreateSymbolicLink(Path.Combine(root, "out"), Path.GetTempPath());
             File.CreateSymbolicLink(Path.Combine(root, "dangling.png"), Path.Combine(Path.GetTempPath(), "nowhere", "x.png"));
 

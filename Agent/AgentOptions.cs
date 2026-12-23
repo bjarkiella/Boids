@@ -6,6 +6,7 @@ using System.IO;
 namespace Boids.Agent
 {
     // Command-line options. Without --agent the game starts exactly as a normal launch.
+    // ArtifactsDir is null unless --artifacts was given; AgentHost then makes a private temp directory.
     internal sealed record AgentOptions(bool Agent, int Port, int? Seed, string ArtifactsDir)
     {
         internal const string Usage = "usage: Boids [--agent [--port <1-65535>] [--seed <int>] [--artifacts <dir>]]";
@@ -53,7 +54,7 @@ namespace Boids.Agent
                 return Normal;
             }
             return new AgentOptions(true, port ?? AgentConstants.DefaultPort, seed,
-                    Path.GetFullPath(artifacts ?? AgentConstants.DefaultArtifactsDir));
+                    artifacts == null ? null : Path.GetFullPath(artifacts));
         }
 
         private static string ValueOf(IReadOnlyList<string> args, ref int i)

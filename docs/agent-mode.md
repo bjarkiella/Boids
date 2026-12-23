@@ -15,7 +15,7 @@ dotnet bin/Release/net8.0/Boids.dll --agent --port 47800 --seed 1234
 | `--agent` | off | Turns agent mode on. The other options need it. |
 | `--port` | 47800 | TCP port on 127.0.0.1. |
 | `--seed` | random | Seed for gameplay randomness. `hello` reports it either way. |
-| `--artifacts` | `<temp>/boids-agent` | The only directory screenshots may be written to. |
+| `--artifacts` | a new private `<temp>/boids-agent-XXXXXX` | The only directory screenshots may be written to. `hello` reports it. The default one is removed at exit if it is empty. |
 
 Unknown or invalid arguments print the usage and exit with code 2. A port already in use exits with code 3.
 Use a Release build for long runs: it steps frames about five times faster than Debug.
@@ -34,6 +34,7 @@ The socket listens on 127.0.0.1 only and serves one client at a time; a second c
 Each request is one JSON object on one line (at most 64 KiB) and gets exactly one reply line.
 The next request is read only after the previous one has its reply.
 Malformed requests, unknown commands and unknown fields get `{"ok":false,"error":"..."}`.
+If the first line of a connection is malformed, the connection closes after that error (see Security).
 
 | cmd | request fields | reply |
 |---|---|---|
@@ -60,6 +61,7 @@ Malformed requests, unknown commands and unknown fields get `{"ok":false,"error"
   The launch counts as `restart {seed, mode:"None"}`.
 - **`screenshot`** renders the current frame off screen at 1280×720 and writes a PNG. `path` must end in `.png`;
   a relative path resolves against the artifacts directory. The reply holds the absolute path.
+  A file-system failure gets an error; an exception while drawing faults the session like an assert, with `event:"crash"`.
 - **`hello.caps`** reports `frameSeconds`, `maxFramesPerRequest`, `maxKeysPerRequest`, `maxLineBytes` and `maxSimulationBoids`.
 
 ### `state`
@@ -124,12 +126,19 @@ The world is then half-stepped: the round never steps again. The session is faul
 | Requests per tick | 32 |
 | Simulation boids | 1000: a `+N` click past it is refused, because flocking is O(n²) |
 | Repro entries | 100 000 |
+| Screenshots | 1000 per launch, restarts included |
+| Screenshot path | 512 characters |
 
 ## Security
 
 - The socket exists only with `--agent` and binds 127.0.0.1, never another interface.
 - Any local user can connect to it; there is no token. Don't run agent mode on a shared machine you don't trust.
+  A client that connects and stays silent holds the only slot until it disconnects.
+- A web page can POST to 127.0.0.1 and put request lines in its body. Its HTTP request line comes first, is not JSON,
+  and closes the connection before the body is read.
 - Screenshots write only inside the artifacts directory: `..`, absolute paths elsewhere and symbolic links below it are refused.
+  The default directory is new and private to the user. A directory given with `--artifacts` must not be writable by other users:
+  someone who can write there can swap a screenshot for a link between the check and the write.
 - Assert replies carry stack traces with source paths. They stay on the loopback socket.
 
 ## Code map

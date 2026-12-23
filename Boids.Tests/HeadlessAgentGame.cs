@@ -95,8 +95,12 @@ namespace Boids.Tests
             return $"no visible button '{text}'";
         }
 
+        // Thrown instead of writing the file, when set
+        internal Exception ScreenshotFailure { get; set; }
+
         public void SaveScreenshot(string path)
         {
+            if (ScreenshotFailure != null) throw ScreenshotFailure;
             File.WriteAllBytes(path, [0x89]);
             Screenshots.Add(path);
         }
@@ -112,8 +116,7 @@ namespace Boids.Tests
 
         internal AgentDriver(int seed = 1234)
         {
-            ArtifactsDir = Path.Combine(Path.GetTempPath(), "boids-agent-tests", Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(ArtifactsDir);
+            ArtifactsDir = TestTemp.NewDir();
             Session = new AgentSession(Game, seed, ArtifactsDir);
             Session.Start();
         }

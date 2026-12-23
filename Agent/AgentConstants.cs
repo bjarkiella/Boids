@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 
 namespace Boids.Agent
 {
@@ -15,6 +14,10 @@ namespace Boids.Agent
         public const int MaxSimulationBoids = 1000;
         public const int MaxReproEntries = 100_000;
 
+        // Each screenshot renders and encodes on the game thread and lands in temp storage, which may be RAM
+        public const int MaxScreenshots = 1000;
+        public const int MaxScreenshotPathChars = 512;
+
         // Per MonoGame Update tick: budgeted frames run without drawing until either cap is hit, so the window keeps redrawing
         public const int MaxFramesPerTick = 240;
         public const int TickBudgetMs = 12;
@@ -23,6 +26,5 @@ namespace Boids.Agent
         // Every agent frame lasts exactly this long; the client never picks dt
         public static readonly TimeSpan FrameTime = TimeSpan.FromTicks(TimeSpan.TicksPerSecond / 60);
 
-        public static string DefaultArtifactsDir => Path.Combine(Path.GetTempPath(), "boids-agent");
     }
 }

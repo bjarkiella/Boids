@@ -14,6 +14,9 @@ namespace Boids.Agent
         {
             if (string.IsNullOrWhiteSpace(requested) || requested.Contains('\0'))
                 throw new AgentProtocolException("screenshot path is empty or invalid");
+            // The link check below walks every directory level, so a long path would stall the game thread
+            if (requested.Length > AgentConstants.MaxScreenshotPathChars)
+                throw new AgentProtocolException($"screenshot path is longer than {AgentConstants.MaxScreenshotPathChars} characters");
             if (!requested.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
                 throw new AgentProtocolException("screenshot path must end in .png");
 

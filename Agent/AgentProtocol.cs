@@ -40,6 +40,19 @@ namespace Boids.Agent
 
         internal static AgentRequest Parse(string line)
         {
+            try
+            {
+                return ParseObject(line);
+            }
+            catch (InvalidOperationException)
+            {
+                // JsonDocument accepts an escaped lone surrogate such as "\ud800"; reading it as a string throws
+                throw new AgentProtocolException("request holds a string that is not valid Unicode");
+            }
+        }
+
+        private static AgentRequest ParseObject(string line)
+        {
             JsonDocument document;
             try
             {

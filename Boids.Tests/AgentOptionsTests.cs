@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using Xunit;
 using Boids.Agent;
 
@@ -14,14 +13,14 @@ namespace Boids.Tests
         }
 
         [Fact]
-        public void AgentFlagAloneUsesDefaultPortRandomSeedAndTempArtifacts()
+        public void AgentFlagAloneUsesDefaultPortRandomSeedAndNoArtifactsDirectory()
         {
             AgentOptions options = AgentOptions.Parse(["--agent"]);
 
             Assert.True(options.Agent);
             Assert.Equal(47800, options.Port);
             Assert.Null(options.Seed);
-            Assert.Equal(Path.Combine(Path.GetTempPath(), "boids-agent"), options.ArtifactsDir);
+            Assert.Null(options.ArtifactsDir);
         }
 
         [Fact]
